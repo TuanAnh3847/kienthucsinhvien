@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edu Connect Admin</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+        
+        :root {
+            --primary: #2563eb;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: #f8fafc;
+            color: #1e2937;
+            line-height: 1.6;
+        }
+        
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: #1e2937;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        /* TUI CHỈ THÊM ĐÚNG ĐOẠN CSS NÀY CHO MOBILE NÈ SẾP */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        table {
+            width: 100%;
+            min-width: 1000px; /* Ép bảng rộng ra để không bị bóp méo chữ trên điện thoại */
+            border-collapse: collapse;
+        }
+        /* KẾT THÚC ĐOẠN CSS MỚI */
+        
+        th, td {
+            padding: 16px 20px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        th {
+            background: #f1f5f9;
+            font-weight: 600;
+            color: #475569;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+        }
+        
+        tr:hover {
+            background: #f8fafc;
+        }
+        
+        .delete-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+        
+        .delete-btn:hover {
+            background: #dc2626;
+            transform: translateY(-1px);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: #64748b;
+            font-style: italic;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 3rem;
+            color: #64748b;
+        }
+        
+        .timestamp {
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        /* --- CSS CHO MODAL LỊCH SỬ --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); display: none;
+            justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal-content {
+            background: white; border-radius: 12px; width: 90%; max-width: 500px;
+            max-height: 80vh; display: flex; flex-direction: column;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        .modal-header { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 15px 20px; border-bottom: 1px solid #e2e8f0; 
+        }
+        #modalTitle { min-width: 0; overflow-wrap: anywhere; }
+        .close-btn { flex-shrink: 0; }
+        body:has(#historyModal[style*="flex"]) { overflow: hidden; }
+        #manualSettings { flex-wrap: wrap; }
+        @media (max-width: 639px) {
+            .card[style] { padding: 1rem !important; }
+            #manualSettings { padding-left: 0 !important; border-left: 0 !important; }
+        }
+        .modal-body { padding: 20px; overflow-y: auto; }
+        .close-btn { 
+            background: none; border: none; font-size: 1.5rem; 
+            cursor: pointer; color: #64748b; font-weight: bold;
+        }
+        .close-btn:hover { color: #ef4444; }
+        .history-list { list-style: none; padding: 0; margin: 0; }
+        .history-list li { 
+            padding: 12px; border-bottom: 1px solid #f1f5f9; 
+            display: flex; align-items: center; gap: 10px; color: #334155;
+        }
+        .history-list li::before { content: "🕒"; }
+        .view-btn {
+            background: #f0fdfa; color: #115e59; border: none;
+            padding: 8px 16px; border-radius: 9px; cursor: pointer;
+            font-size: 0.9rem; margin-right: 8px; box-shadow: inset 0 0 0 1px #99d8cf; transition: background-color 150ms;
+        }
+        .view-btn:hover { background: #ccfbf1; }
+        .view-btn:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
+
+        .admin-shell {
+            --admin-ink: #0f172a;
+            --admin-muted: #475569;
+            --admin-line: #e2e8f0;
+            --admin-teal: #0f766e;
+            --admin-tint: #f0fdfa;
+            display: grid;
+            grid-template-columns: 236px minmax(0, 1fr);
+            min-height: 100vh;
+        }
+
+        .admin-shell[hidden],
+        .admin-nav button[hidden] {
+            display: none;
+        }
+
+        #adminAccessStatus {
+            padding: 24px;
+        }
+
+        .admin-sidebar {
+            position: sticky;
+            top: 0;
+            height: 100dvh;
+            overflow-y: auto;
+            background: white;
+            border-right: 1px solid var(--admin-line);
+        }
+
+        .admin-sidebar-top,
+        .admin-header,
+        .admin-header-start,
+        .admin-header-actions,
+        .admin-account {
+            display: flex;
+            align-items: center;
+        }
+
+        .admin-sidebar-top {
+            min-height: 72px;
+            gap: 12px;
+            padding: 12px 24px;
+            border-bottom: 1px solid var(--admin-line);
+        }
+
+        .admin-brand {
+            color: var(--admin-ink);
+            line-height: 1.4;
+        }
+
+        .admin-brand strong,
+        .admin-brand span {
+            display: block;
+        }
+
+        .admin-brand strong {
+            font-weight: 600;
+            letter-spacing: 0.04em;
+        }
+
+        .admin-brand span,
+        .admin-account,
+        .admin-shortcut-description {
+            color: var(--admin-muted);
+            font-size: 0.9rem;
+        }
+
+        .admin-icon-library {
+            display: none;
+        }
+
+        .admin-icon {
+            width: 20px;
+            height: 20px;
+            flex: none;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.75;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .admin-icon-tile {
+            display: grid;
+            flex: none;
+            width: 44px;
+            height: 44px;
+            place-items: center;
+            border-radius: 12px;
+            background: var(--admin-tint);
+            color: var(--admin-teal);
+        }
+
+        .admin-brand-mark {
+            flex: none;
+            width: 40px;
+            height: 40px;
+            object-fit: contain;
+        }
+
+        .admin-nav {
+            display: grid;
+            gap: 8px;
+            padding: 24px 16px;
+        }
+
+        .admin-nav button,
+        .admin-shortcuts button,
+        .admin-header button,
+        .admin-drawer-close {
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .admin-nav button {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 44px;
+            padding: 8px 12px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--admin-muted);
+            font-weight: 500;
+            text-align: left;
+        }
+
+        .admin-nav button:hover {
+            background: #f8fafc;
+            color: var(--admin-ink);
+        }
+
+        .admin-nav button[aria-current="page"] {
+            background: var(--admin-tint);
+            color: var(--admin-teal);
+            font-weight: 600;
+        }
+
+        .admin-header {
+            justify-content: space-between;
+            gap: 16px;
+            min-height: 72px;
+            padding: 12px 32px;
+            border-bottom: 1px solid var(--admin-line);
+            background: white;
+        }
+
+        .admin-header-start,
+        .admin-header-actions {
+            gap: 16px;
+        }
+
+        .admin-header h1 {
+            color: var(--admin-ink);
+            line-height: 1.25;
+        }
+
+        .admin-account {
+            gap: 8px;
+            font-weight: 500;
+        }
+
+        .admin-account .admin-icon-tile {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+        }
+
+        .admin-account .admin-icon,
+        .admin-header .logout-btn .admin-icon {
+            width: 16px;
+            height: 16px;
+        }
+
+        .admin-header .logout-btn,
+        .admin-menu-toggle,
+        .admin-drawer-close {
+            display: inline-flex;
+            flex: none;
+            align-items: center;
+            justify-content: center;
+            min-height: 40px;
+            gap: 8px;
+            border: 1px solid var(--admin-line);
+            border-radius: 8px;
+            background: white;
+            color: var(--admin-muted);
+        }
+
+        .admin-header .logout-btn {
+            padding: 8px 12px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .admin-header .logout-btn:hover {
+            border-color: #fecaca;
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+
+        .admin-menu-toggle,
+        .admin-drawer-close {
+            display: none;
+            width: 40px;
+            padding: 0;
+        }
+
+        .admin-menu-toggle:hover,
+        .admin-drawer-close:hover {
+            background: #f8fafc;
+            color: var(--admin-ink);
+        }
+
+        .admin-main {
+            max-width: 1280px;
+            margin-inline: auto;
+            padding: 32px;
+        }
+
+        .admin-panel[hidden] {
+            display: none;
+        }
+
+        .admin-panel > .card {
+            border: 1px solid var(--admin-line);
+            box-shadow: none;
+        }
+
+        .admin-heading {
+            margin-bottom: 8px;
+            color: var(--admin-ink);
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .admin-intro p,
+        .admin-empty-state p {
+            color: var(--admin-muted);
+        }
+
+        .admin-shortcuts {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .admin-shortcuts button {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 16px;
+            padding: 24px;
+            border: 1px solid var(--admin-line);
+            border-radius: 12px;
+            background: white;
+            color: var(--admin-ink);
+            text-align: left;
+        }
+
+        .admin-shortcuts button:hover {
+            border-color: #99d5ce;
+            background: #f8fffe;
+        }
+
+        .admin-shortcuts strong,
+        .admin-shortcut-description {
+            display: block;
+        }
+
+        .admin-shortcuts strong {
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+
+        .admin-shortcuts button > .admin-icon {
+            color: var(--admin-teal);
+        }
+
+        #adminLoginChart { margin-top: 24px; }
+        #adminLearning > .card { padding: clamp(14px, 3vw, 24px); }
+        #adminLearning [hidden] { display: none; }
+        #adminLearning [data-learning-controls], #adminLearning [data-learning-tabs] { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-block: 12px; }
+        #adminLearning [data-learning-tabs] button { padding: 8px 12px; border: 1px solid var(--admin-line); border-radius: 8px; background: white; cursor: pointer; }
+        #adminLearning [data-learning-tabs] button[aria-pressed="true"] { background: var(--admin-tint); color: var(--admin-teal); border-color: var(--admin-teal); }
+        #adminLearning [data-learning-results] { overflow-wrap: anywhere; }
+        #adminLearning [data-learning-results] h3 { margin-block: 14px 4px; }
+        #adminLearning [data-learning-metrics] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr)); gap: 8px; margin-top: 8px; }
+        #adminLearning [data-learning-metrics] div { padding: 10px; border-radius: 8px; background: var(--admin-tint); }
+        #adminLearning [data-learning-metrics] dd { color: var(--admin-teal); font-size: 1.4rem; font-weight: 600; }
+        #adminLearning [data-learning-results] li { margin-inline-start: 1.25em; }
+        #adminLearning [data-learning-chart] { margin: 8px 0 12px; }
+        #adminLearning [data-learning-plot] { position: relative; height: 128px; margin: 16px 4px 0 48px; border-inline-start: 1px solid var(--admin-line); }
+        #adminLearning [data-learning-gridline] { position: absolute; inset-inline: 0; border-top: 1px solid var(--admin-line); }
+        #adminLearning [data-learning-gridline] span { position: absolute; inset-inline-end: calc(100% + 6px); transform: translateY(-50%); }
+        #adminLearning [data-learning-bars] { position: absolute; inset: 0; display: grid; grid-template-rows: 100%; place-items: end center; }
+        #adminLearning [data-learning-bar] { width: min(100%, 44px); min-height: 1px; padding: 0; border: 0; border-radius: 3px 3px 0 0; background: var(--admin-teal); cursor: pointer; }
+        #adminLearning [data-learning-dates] { position: relative; height: 1.35em; margin: 4px 4px 6px 49px; }
+        #adminLearning [data-learning-dates] span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+        #adminLearning :is([data-learning-gridline], [data-learning-dates]) { color: var(--admin-muted); font-size: .8125rem; }
+        #adminLearning [data-learning-legend], #adminLearning [data-learning-chart-note] { color: var(--admin-muted); font-size: .875rem; }
+        #adminLearning [data-learning-legend]::before { content: ""; display: inline-block; width: .65rem; height: .65rem; margin-inline-end: .45rem; background: var(--admin-teal); border-radius: 2px; }
+        #adminLearning [data-learning-chart-note] { min-height: 1.5em; }
+        #adminLearning [data-learning-feedback] { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+        #adminLearning [data-learning-status]:is([data-state="error"], [data-state="denied"]) { color: #991b1b; }
+        #adminLearning [data-learning-retry] { border: 1px solid var(--admin-teal); border-radius: 8px; padding: 8px 12px; min-height: 40px; background: var(--admin-tint); color: var(--admin-teal); cursor: pointer; }
+        #adminLearning [data-learning-tabs] button { min-height: 40px; }
+        #adminLearning :is(button, input, select, [data-learning-status]):focus-visible { outline: 2px solid var(--admin-teal); outline-offset: 2px; }
+        #adminLearning [data-learning-bar]:focus-visible { outline: 2px solid #123b39; outline-offset: -1px; }
+        @media (max-width: 640px) {
+            #adminLearning [data-learning-metrics] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            #adminLearning [data-learning-metrics] div:last-child { grid-column: 1 / -1; }
+            #adminLearning .admin-field, #adminLearning select { max-width: 100%; min-width: 0; }
+            #adminShell:has([data-admin-section="adminLearning"][aria-current="page"]) #adminSectionTitle { font-size: clamp(1.05rem, 4.6vw, 1.5rem); }
+            #adminShell:has([data-admin-section="adminLearning"][aria-current="page"]) :is(#adminMenuToggle, .admin-header-actions) { flex-shrink: 0; }
+        }
+        #adminLoginChart, #adminCourses > .card { padding: clamp(16px, 3vw, 24px); }
+        #adminLoginChart [data-login-header],
+        #adminLoginChart [data-login-controls],
+        #adminLoginChart [data-login-dates] {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: start;
+            gap: 12px 20px;
+        }
+        #adminLoginChart [data-login-header] { justify-content: space-between; }
+        #adminLoginChart [data-login-controls] { align-items: end; min-width: 0; gap: 8px 12px; }
+        #adminLoginChart [data-login-dates] { gap: 8px 12px; max-width: 100%; }
+        #adminLoginChart [data-login-dates] label { flex: 1 1 120px; }
+        #adminLoginChart [hidden], #adminCourses [hidden] { display: none; }
+        #adminLoginChart p, #adminLoginChart dt,
+        #adminCourses [data-course-status], #adminCourses small { color: var(--admin-muted); }
+        #adminLoginChart [data-login-status] { margin-top: 14px; font-size: 0.875rem; }
+        #adminLoginChart [data-login-status]:empty { display: none; }
+        #adminLoginChart dl {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            margin: 14px 0 16px;
+        }
+        #adminLoginChart dl > div { padding: 12px 14px; border: 1px solid var(--admin-line); border-radius: 8px; }
+        #adminLoginChart dl > div:first-child { background: var(--admin-tint); }
+        #adminLoginChart dt { font-size: 0.875rem; line-height: 1.35; }
+        #adminLoginChart dd { display: flex; flex-direction: column; gap: 3px; margin: 6px 0 0; }
+        #adminLoginChart dd strong { order: -1; color: var(--admin-teal); font-size: 1.35rem; line-height: 1.2; }
+        #adminLoginChart dd span { color: var(--admin-muted); font-size: 0.8125rem; line-height: 1.35; }
+        #adminLoginChart [data-login-plot] {
+            position: relative;
+            height: clamp(218px, 28vw, 330px);
+            border: 1px solid var(--admin-line);
+            border-radius: 10px;
+        }
+        #adminLoginChart svg { display: block; width: 100%; height: 100%; }
+        #adminLoginChart svg line { stroke: var(--admin-line); }
+        #adminLoginChart svg text { fill: var(--admin-muted); font-size: 12px; }
+        #adminLoginChart svg path { fill: none; stroke: var(--admin-teal); stroke-width: 2.5; stroke-linecap: round; }
+        #adminLoginChart svg [data-login-series] { stroke: #416a9c; }
+        #adminLoginChart svg ellipse[data-active-series] { stroke: var(--admin-teal); stroke-width: 2; }
+        #adminLoginChart svg circle.is-selected[data-login-series], #adminLoginChart svg [data-login-halo][data-login-series] { fill: #416a9c; }
+        #adminLoginChart svg [data-login-halo][data-login-series] { stroke: #416a9c; }
+        #adminLoginChart [data-account-cards] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-block: 14px; }
+        #adminLoginChart [data-account-card] { min-width: 0; padding: clamp(9px, 2vw, 16px); border: 1px solid var(--admin-line); border-radius: 8px; background: var(--admin-tint); }
+        #adminLoginChart [data-account-card="login"] { background: #f3f7fb; }
+        #adminLoginChart [data-account-card] h3 { font-size: 0.875rem; line-height: 1.35; margin-bottom: 4px; }
+        @media (max-width: 430px) {
+            #adminLoginChart [data-account-card] h3 { min-height: 2.7em; }
+        }
+        #adminLoginChart [data-account-value] { display: block; color: var(--admin-teal); font-size: clamp(1.55rem, 4vw, 2rem); line-height: 1.15; }
+        #adminLoginChart [data-account-card="login"] [data-account-value] { color: #416a9c; }
+        #adminLoginChart [data-account-card] p { font-size: 0.75rem; line-height: 1.45; margin-top: 4px; overflow-wrap: anywhere; }
+        #adminLoginChart [data-account-legend] { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 10px; font-size: 0.8125rem; }
+        #adminLoginChart [data-account-legend] span::before { display: inline-block; vertical-align: middle; content: ""; width: 18px; margin-right: 6px; border-top: 3px solid var(--admin-teal); border-radius: 2px; }
+        #adminLoginChart [data-account-legend] [data-legend="login"]::before { border-color: #416a9c; }
+        #adminLoginChart [data-account-cards][hidden], #adminLoginChart [data-account-legend][hidden] { display: none; }
+        #adminLoginChart [data-login-tooltip] strong { display: block; }
+        #adminLoginChart [data-account-source] { margin-top: 8px; font-size: 0.8125rem; }
+        #adminLoginChart svg circle { fill: white; stroke: var(--admin-teal); stroke-width: 2; }
+        #adminLoginChart svg circle.is-selected { fill: var(--admin-teal); }
+        #adminLoginChart svg circle:focus { outline: none; }
+        #adminLoginChart svg circle:focus-visible { fill: var(--admin-teal); stroke: white; stroke-width: 2.5; }
+        #adminLoginChart svg [data-login-halo] { fill: var(--admin-teal); fill-opacity: 0.2; pointer-events: none; }
+        #adminLoginChart svg:has(circle:focus-visible) [data-login-halo] { stroke: var(--admin-teal); stroke-width: 1.5; }
+        #adminLoginChart svg:has(circle:focus-visible) [data-login-halo][data-login-series] { stroke: #416a9c; }
+        #adminLoginChart [data-login-tooltip] {
+            position: absolute;
+            margin: 0;
+            max-width: calc(100% - 16px);
+            padding: 5px 9px;
+            border: 1px solid var(--admin-line);
+            border-radius: 7px;
+            background: white;
+            color: var(--admin-ink);
+            font-size: 0.8125rem;
+            line-height: 1.35;
+            pointer-events: none;
+        }
+        #adminCourses [data-course-filters] {
+            display: grid;
+            grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+            gap: 12px 18px;
+            margin-block: 16px;
+        }
+        #adminCourses [data-course-actions] {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px 16px;
+            padding: 12px 14px;
+            border: 1px solid var(--admin-line);
+            border-radius: 8px;
+        }
+        #adminCourses [data-course-actions]:has([data-state="dirty"]) { background: var(--admin-tint); }
+        #adminCourses [data-course-action-buttons] { display: flex; flex-wrap: wrap; gap: 8px; }
+        #adminCourses [data-course-status] { max-width: 46ch; font-size: 0.875rem; }
+        #adminCourses [data-course-status][data-state="saved"] { color: var(--admin-teal); font-weight: 600; }
+        #adminCourses [data-course-status].is-error { color: #b91c1c; }
+        #adminCourses [data-course-table] { margin-top: 16px; }
+        #adminCourses [role="row"] {
+            display: grid;
+            grid-template-columns: minmax(0, 1.45fr) repeat(2, minmax(0, 1fr));
+            align-items: center;
+            gap: 14px;
+            padding: 9px 14px;
+            border-bottom: 1px solid var(--admin-line);
+        }
+        #adminCourses [data-course-columns] { background: #f8fafc; border-radius: 8px 8px 0 0; font-weight: 600; }
+        #adminCourses [role="rowheader"] { overflow-wrap: anywhere; line-height: 1.35; }
+        #adminCourses small { display: block; margin-top: 3px; }
+        #adminCourses [data-course-mobile-label] { display: none; }
+        #adminCourses [data-course-empty] { grid-column: 1 / -1; color: var(--admin-muted); }
+        #adminCourses .admin-course-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; }
+        #adminCourses .admin-course-controls label { display: inline-flex; align-items: center; gap: 8px; }
+        #adminCourses .admin-course-switch { position: relative; min-height: 44px; cursor: pointer; }
+        #adminCourses .admin-course-switch input { position: absolute; inset-inline-start: 0; width: 44px; height: 44px; margin: 0; opacity: 0; cursor: inherit; }
+        #adminCourses .admin-course-switch-track { position: relative; width: 44px; height: 24px; flex: none; border-radius: 20px; background: #64748b; pointer-events: none; }
+        #adminCourses .admin-course-switch-track::after { content: ""; position: absolute; inset: 3px auto 3px 3px; width: 18px; border-radius: 50%; background: white; }
+        #adminCourses .admin-course-switch input:checked + .admin-course-switch-track { background: var(--admin-teal); }
+        #adminCourses .admin-course-switch input:checked + .admin-course-switch-track::after { transform: translateX(20px); }
+        #adminCourses .admin-course-switch:hover .admin-course-switch-track { box-shadow: 0 0 0 3px var(--admin-line); }
+        #adminCourses .admin-course-switch input:focus-visible + .admin-course-switch-track { outline: 2px solid var(--admin-teal); outline-offset: 3px; }
+        #adminCourses .admin-course-switch:has(input:disabled) { cursor: default; opacity: 0.55; }
+        #adminCourses .admin-course-unavailable { padding: 3px 9px; border: 1px solid var(--admin-line); border-radius: 20px; background: #f8fafc; color: var(--admin-muted); font-size: 0.8125rem; }
+        #adminCourses .admin-course-controls select,
+        #adminCourses .admin-btn-secondary { border: 1px solid #cbd5e1; border-radius: 8px; background: white; color: var(--admin-ink); font: inherit; }
+        #adminCourses .admin-course-controls select { min-width: 46px; min-height: 38px; padding: 4px 6px; }
+        #adminCourses .admin-btn-secondary { padding: 8px 12px; cursor: pointer; }
+        #adminCourses [data-course-actions] button { min-height: 44px; }
+        #adminCourses .admin-btn-secondary:disabled { opacity: 0.55; cursor: default; }
+        @media (max-width: 640px) {
+            #adminLoginChart dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+            #adminLoginChart dl > div:first-child { grid-column: 1 / -1; }
+            #adminLoginChart dl > div { padding: 10px 12px; }
+            #adminCourses [data-course-filters] { grid-template-columns: minmax(0, 1fr); }
+            #adminCourses [data-course-actions] { padding: 10px; }
+            #adminCourses [data-course-columns] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+            #adminCourses [data-course-list] { display: grid; gap: 10px; }
+            #adminCourses [data-course-list] > [role="row"] {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                align-items: start;
+                padding: 12px;
+                border: 1px solid var(--admin-line);
+                border-radius: 8px;
+                gap: 10px;
+            }
+            #adminCourses [role="rowheader"] { grid-column: 1 / -1; }
+            #adminCourses [data-course-mobile-label] { display: block; padding-top: 6px; border-top: 1px solid var(--admin-line); color: var(--admin-muted); font-size: 0.8125rem; font-weight: 600; }
+            #adminCourses .admin-course-controls { align-items: start; gap: 4px 12px; }
+            #adminCourses .admin-course-controls select { min-height: 44px; }
+        }
+        @media (max-width: 350px) {
+            #adminLoginChart dl, #adminCourses [data-course-list] > [role="row"] { grid-template-columns: minmax(0, 1fr); }
+        }
+
+        .admin-empty-state {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 24px;
+            border: 1px solid var(--admin-line);
+            border-radius: 12px;
+            background: white;
+        }
+
+        .admin-config-heading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .admin-config-heading .admin-icon {
+            color: var(--admin-teal);
+        }
+
+        .admin-shell :focus-visible {
+            outline: 2px solid var(--admin-teal);
+            outline-offset: 2px;
+        }
+
+        .admin-shell .table-responsive:focus-visible {
+            outline-offset: -2px;
+        }
+
+        .admin-user-stat,
+        .admin-user-toolbar,
+        .admin-announcement-editor,
+        .admin-announcement-preview {
+            padding: 24px;
+            border: 1px solid var(--admin-line);
+            border-radius: 12px;
+            background: white;
+        }
+
+        .admin-user-stat {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            width: min(100%, 340px);
+            margin-top: 24px;
+            color: var(--admin-muted);
+        }
+
+        .admin-user-stat dd {
+            color: var(--admin-teal);
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .admin-user-toolbar {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px 24px;
+            margin-bottom: 16px;
+        }
+
+        .admin-user-toolbar .admin-field {
+            flex: 1 1 240px;
+            max-width: 440px;
+        }
+
+        .admin-announcement-layout {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+            align-items: start;
+            gap: 16px;
+        }
+
+        .admin-announcement-editor fieldset,
+        .admin-field {
+            display: grid;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .admin-announcement-editor fieldset {
+            gap: 16px;
+            margin-top: 16px;
+            border: 0;
+        }
+
+        .admin-field input,
+        .admin-field textarea,
+        .admin-field select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            color: var(--admin-ink);
+            font: inherit;
+        }
+
+        .admin-field textarea {
+            resize: vertical;
+        }
+
+        .admin-announcement-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .admin-announcement-toggle input {
+            accent-color: var(--admin-teal);
+        }
+
+        .admin-announcement-save {
+            justify-self: start;
+            padding: 8px 16px;
+            border: 1px solid var(--admin-teal);
+            border-radius: 8px;
+            background: var(--admin-teal);
+            color: white;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .admin-announcement-save:disabled {
+            opacity: 0.55;
+            cursor: default;
+        }
+
+        .admin-announcement-status,
+        .admin-announcement-editor > p,
+        .admin-announcement-preview > p,
+        #userResultCount {
+            color: var(--admin-muted);
+            font-size: 0.9rem;
+        }
+
+        .admin-announcement-status {
+            margin-top: 12px;
+        }
+
+        .admin-announcement-status[data-error] {
+            color: #b91c1c;
+        }
+
+        .admin-announcement-banner:not([hidden]) {
+            display: flex;
+            align-items: start;
+            gap: 12px;
+            margin-top: 12px;
+            padding: 16px;
+            border: 1px solid #ccfbf1;
+            border-radius: 12px;
+            background: var(--admin-tint);
+            color: var(--admin-teal);
+            overflow-wrap: anywhere;
+        }
+
+        #announcementPreviewMessage {
+            color: var(--admin-ink);
+            white-space: pre-wrap;
+        }
+
+        .admin-role-card {
+            padding: 24px;
+        }
+
+        .admin-role-card form {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        #adminRoleCandidates {
+            max-width: 540px;
+            min-width: 0;
+        }
+
+        .admin-editor-list {
+            list-style: none;
+        }
+
+        .admin-editor-list li {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px 16px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--admin-line);
+            overflow-wrap: anywhere;
+        }
+
+        .admin-editor-revoke {
+            flex: none;
+            padding: 6px 12px;
+            border: 1px solid var(--admin-line);
+            border-radius: 8px;
+            background: white;
+            color: #b91c1c;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .admin-editor-revoke:disabled {
+            opacity: 0.55;
+            cursor: default;
+        }
+
+        .admin-feedback-layout {
+            display: grid;
+            grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+            gap: 20px;
+            height: calc(100dvh - 170px);
+            min-height: 520px;
+        }
+
+        .admin-feedback-list-pane {
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--admin-line);
+            border-radius: 12px;
+            background: white;
+            overflow: hidden;
+        }
+
+        .admin-feedback-list-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--admin-line);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .admin-feedback-list {
+            flex: 1;
+            overflow-y: auto;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .admin-feedback-item {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--admin-line);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .admin-feedback-item:hover {
+            background: #f8fafc;
+        }
+
+        .admin-feedback-item[aria-selected="true"] {
+            background: var(--admin-tint);
+            border-left: 3px solid var(--admin-teal);
+        }
+
+        .admin-feedback-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-pending { background: #fef3c7; color: #92400e; }
+        .badge-replied { background: #ccfbf1; color: #0f766e; }
+        .badge-closed { background: #f1f5f9; color: #475569; }
+
+        .admin-feedback-detail-pane {
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--admin-line);
+            border-radius: 12px;
+            background: white;
+            overflow: hidden;
+        }
+
+        .admin-feedback-detail-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--admin-line);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .admin-feedback-messages-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: #fafaf9;
+        }
+
+        .admin-msg-bubble {
+            max-width: 75%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        .admin-msg-student {
+            align-self: flex-start;
+            background: white;
+            border: 1px solid #e2e8f0;
+            color: var(--admin-ink);
+        }
+
+        .admin-msg-admin {
+            align-self: flex-end;
+            background: #f0fdfa;
+            border: 1px solid #99f6e4;
+            color: #134e4a;
+        }
+
+        .admin-feedback-reply-form {
+            padding: 16px 20px;
+            border-top: 1px solid var(--admin-line);
+            background: white;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        @media (max-width: 768px) {
+            .admin-feedback-layout {
+                grid-template-columns: minmax(0, 1fr);
+                height: auto;
+            }
+            .admin-feedback-detail-pane {
+                min-height: 420px;
+            }
+        }
+
+        @media (max-width: 1000px) {
+            .admin-shortcuts button {
+                gap: 12px;
+                padding: 16px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .admin-shell {
+                display: block;
+            }
+
+            .admin-sidebar {
+                display: none;
+                position: fixed;
+                inset: 0 auto 0 0;
+                z-index: 30;
+                width: min(260px, 100%);
+                height: 100dvh;
+                overscroll-behavior: contain;
+            }
+
+            .admin-sidebar[data-open] {
+                display: block;
+            }
+
+            .admin-backdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 20;
+                background: rgba(15, 23, 42, 0.36);
+            }
+
+            body:has(.admin-sidebar[data-open]) {
+                overflow: hidden;
+            }
+
+            .admin-sidebar-top {
+                min-height: 64px;
+                padding: 12px 16px;
+            }
+
+            .admin-menu-toggle,
+            .admin-drawer-close {
+                display: inline-flex;
+            }
+
+            .admin-drawer-close {
+                margin-left: auto;
+            }
+
+            .admin-header {
+                min-height: 64px;
+                gap: 8px;
+                padding: 8px 12px;
+            }
+
+            .admin-header-start {
+                gap: 12px;
+            }
+
+            .admin-account,
+            .admin-header .logout-btn .admin-icon {
+                display: none;
+            }
+
+            .admin-header .logout-btn {
+                padding-inline: 8px;
+            }
+
+            .admin-main {
+                padding: 24px 16px;
+            }
+
+            .admin-shortcuts {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="admin-icon-library" aria-hidden="true">
+        <symbol id="admin-icon-grid" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+        </symbol>
+        <symbol id="admin-icon-users" viewBox="0 0 24 24">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.2a4 4 0 0 1 0 7.6"/>
+            <circle cx="9" cy="7" r="4"/>
+        </symbol>
+        <symbol id="admin-icon-book" viewBox="0 0 24 24">
+            <path d="M12 6a5 5 0 0 0-5-3H3v15h4a5 5 0 0 1 5 3 5 5 0 0 1 5-3h4V3h-4a5 5 0 0 0-5 3Zm0 0v15"/>
+        </symbol>
+        <symbol id="admin-icon-megaphone" viewBox="0 0 24 24">
+            <path d="M3 10v4a2 2 0 0 0 2 2h4l8 4V4L9 8H5a2 2 0 0 0-2 2Zm6-2v8m-2 0 2 5m11-12a4 4 0 0 1 0 6"/>
+        </symbol>
+        <symbol id="admin-icon-settings" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="m10 3-.6 2.3-1.5.9-2.3-.7-2 3.4 1.7 1.7v1.8l-1.7 1.7 2 3.4 2.3-.7 1.5.9.6 2.3h4l.6-2.3 1.5-.9 2.3.7 2-3.4-1.7-1.7v-1.8l1.7-1.7-2-3.4-2.3.7-1.5-.9L14 3Z"/>
+        </symbol>
+        <symbol id="admin-icon-sliders" viewBox="0 0 24 24">
+            <path d="M3 6h8m4 0h6M3 12h2m4 0h12M3 18h12m4 0h2"/>
+            <circle cx="13" cy="6" r="2"/><circle cx="7" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>
+        </symbol>
+        <symbol id="admin-icon-arrow" viewBox="0 0 24 24">
+            <path d="M5 12h14m-6-6 6 6-6 6"/>
+        </symbol>
+        <symbol id="admin-icon-person" viewBox="0 0 24 24">
+            <circle cx="12" cy="7" r="4"/><path d="M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/>
+        </symbol>
+        <symbol id="admin-icon-logout" viewBox="0 0 24 24">
+            <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m4-4 4-4-4-4m-6 4h10"/>
+        </symbol>
+        <symbol id="admin-icon-menu" viewBox="0 0 24 24">
+            <path d="M4 6h16M4 12h16M4 18h16"/>
+        </symbol>
+        <symbol id="admin-icon-close" viewBox="0 0 24 24">
+            <path d="m6 6 12 12M6 18 18 6"/>
+        </symbol>
+        <symbol id="admin-icon-inbox" viewBox="0 0 24 24">
+            <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
+            <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+        </symbol>
+    </svg>
+
+    <p id="adminAccessStatus" role="status">Đang kiểm tra quyền quản trị…</p>
+    <div id="adminShell" class="admin-shell" hidden>
+        <div id="adminSidebar" class="admin-sidebar" role="complementary" aria-labelledby="adminWorkspaceLabel">
+            <div class="admin-sidebar-top">
+                <img class="admin-brand-mark" src="/android-chrome-192x192.png" width="40" height="40" alt="">
+                <div class="admin-brand">
+                    <strong>EDU CONNECT</strong>
+                    <span id="adminWorkspaceLabel">Admin Workspace</span>
+                </div>
+                <button id="adminDrawerClose" class="admin-drawer-close" type="button" aria-label="Đóng menu quản trị">
+                    <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-close"/></svg>
+                </button>
+            </div>
+
+            <nav id="adminNav" class="admin-nav" aria-label="Điều hướng quản trị">
+                <button type="button" data-admin-section="adminOverview" data-owner-only aria-current="page">
+                    <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-grid"/></svg>
+                    Tổng quan
+                </button>
+                <button type="button" data-admin-section="adminUsers" data-owner-only>
+                    <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-users"/></svg>
+                    Người dùng
+                </button>
+                <button type="button" data-admin-section="adminLearning" data-owner-only>
+                    <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-book"/></svg>
+                    Theo dõi học tập
+                </button>
+                <button type="button" data-admin-section="adminCourses" data-owner-only>
+                    <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-book"/></svg>
+                    Quản lý môn học
+                </button>
+                <button type="button" data-admin-section="adminNotifications">
+                    <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-megaphone"/></svg>
+                    Thông báo
+                </button>
+                <button type="button" data-admin-section="adminFeedback">
+                    <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-inbox"/></svg>
+                    Hộp thư
+                </button>
+                <button type="button" data-admin-section="adminSettings" data-owner-only>
+                    <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-settings"/></svg>
+                    Cài đặt
+                </button>
+            </nav>
+        </div>
+
+        <div id="adminBackdrop" class="admin-backdrop" hidden></div>
+
+        <div id="adminWorkspace">
+            <header class="admin-header">
+                <div class="admin-header-start">
+                    <button id="adminMenuToggle" class="admin-menu-toggle" type="button" aria-label="Mở menu quản trị" aria-controls="adminSidebar" aria-expanded="false">
+                        <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-menu"/></svg>
+                    </button>
+                    <h1 id="adminSectionTitle">Tổng quan</h1>
+                </div>
+                <div class="admin-header-actions">
+                    <span class="admin-account">
+                        <span class="admin-icon-tile">
+                            <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-person"/></svg>
+                        </span>
+                        <span id="adminRoleLabel">Quản trị viên</span>
+                    </span>
+                    <button class="logout-btn" type="button" onclick="logout()">
+                        <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-logout"/></svg>
+                        Đăng xuất
+                    </button>
+                </div>
+            </header>
+
+            <main class="admin-main">
+                <section id="adminOverview" class="admin-panel" tabindex="-1" aria-label="Tổng quan">
+                    <div class="admin-intro">
+                        <h2 class="admin-heading">Chào mừng đến Edu Connect Admin</h2>
+                        <p>Quản lý website, người dùng và các thiết lập của hệ thống.</p>
+                    </div>
+
+                    <div class="admin-user-stat">
+                        <span class="admin-icon-tile">
+                            <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-users"/></svg>
+                        </span>
+                        <dl>
+                            <dt>Tổng số hồ sơ người dùng</dt>
+                            <dd id="overviewUserCount">Đang tải…</dd>
+                        </dl>
+                    </div>
+
+                    <div class="admin-shortcuts">
+                        <button type="button" data-admin-section="adminUsers">
+                            <span class="admin-icon-tile">
+                                <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-users"/></svg>
+                            </span>
+                            <span>
+                                <strong>Quản lý người dùng</strong>
+                                <span class="admin-shortcut-description">Xem danh sách tài khoản và lịch sử hoạt động.</span>
+                            </span>
+                            <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-arrow"/></svg>
+                        </button>
+                        <button type="button" data-admin-section="adminSettings">
+                            <span class="admin-icon-tile">
+                                <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-sliders"/></svg>
+                            </span>
+                            <span>
+                                <strong>Bộ đếm online mô phỏng</strong>
+                                <span class="admin-shortcut-description">Quản lý chế độ hiển thị và cấu hình bộ đếm.</span>
+                            </span>
+                            <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-arrow"/></svg>
+                        </button>
+                        <button type="button" data-admin-section="adminNotifications">
+                            <span class="admin-icon-tile">
+                                <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-megaphone"/></svg>
+                            </span>
+                            <span>
+                                <strong>Quản lý thông báo</strong>
+                                <span class="admin-shortcut-description">Xem trước và cập nhật banner trang chủ.</span>
+                            </span>
+                            <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-arrow"/></svg>
+                        </button>
+                    </div>
+                    <section id="adminLoginChart" class="card" aria-labelledby="adminLoginChartTitle">
+                        <div data-login-header>
+                            <div>
+                                <h2 id="adminLoginChartTitle" class="admin-heading">Thống kê người dùng</h2>
+                                <p data-account-description>Số tài khoản có đăng nhập được ghi nhận. Dữ liệu lịch sử có thể chưa đầy đủ.</p>
+                            </div>
+                            <div data-login-controls>
+                                <label class="admin-field" data-account-filter hidden>Chỉ số
+                                    <select>
+                                        <option value="both">Cả hai</option>
+                                        <option value="login">Đăng nhập</option>
+                                        <option value="active">Hoạt động</option>
+                                    </select>
+                                </label>
+                                <label class="admin-field">Khoảng thời gian
+                                    <select data-login-range disabled>
+                                        <option value="7">7 ngày</option>
+                                        <option value="30">30 ngày</option>
+                                        <option value="custom" disabled>Tùy chọn</option>
+                                    </select>
+                                </label>
+                                <div data-login-dates hidden>
+                                    <label class="admin-field">Từ ngày <input type="date"></label>
+                                    <label class="admin-field">Đến ngày <input type="date"></label>
+                                </div>
+                            </div>
+                        </div>
+                        <p data-login-status role="status">Đang tải lịch sử đăng nhập…</p>
+                        <p data-account-source role="status" hidden></p>
+                        <div data-login-results hidden>
+                            <dl data-legacy-summary>
+                                <div><dt>Ngày gần nhất có dữ liệu</dt><dd></dd></div>
+                                <div><dt>Trung bình mỗi ngày quan sát</dt><dd></dd></div>
+                                <div><dt>Ngày cao nhất</dt><dd></dd></div>
+                            </dl>
+                            <div data-account-cards hidden>
+                                <section data-account-card="active">
+                                    <h3>Tài khoản hoạt động</h3>
+                                    <strong data-account-value></strong><p data-account-day></p>
+                                    <p data-account-average></p><p data-account-peak></p><p data-account-coverage></p>
+                                </section>
+                                <section data-account-card="login">
+                                    <h3>Tài khoản đăng nhập</h3>
+                                    <strong data-account-value></strong><p data-account-day></p>
+                                    <p data-account-average></p><p data-account-peak></p><p data-account-coverage></p>
+                                </section>
+                            </div>
+                            <div data-account-legend hidden>
+                                <span data-legend="active">Hoạt động</span><span data-legend="login">Đăng nhập</span>
+                            </div>
+                            <div data-login-plot>
+                                <svg role="group" aria-label="Tài khoản đăng nhập được ghi nhận theo ngày, giờ Việt Nam"></svg>
+                                <p data-login-tooltip aria-live="polite" hidden></p>
+                            </div>
+                        </div>
+                    </section>
+                </section>
+
+                <section id="adminUsers" class="admin-panel" tabindex="-1" aria-label="Người dùng" hidden>
+                    <div class="admin-user-toolbar">
+                        <label class="admin-field" for="userSearch">
+                            Tìm theo tên hoặc email
+                            <input id="userSearch" type="search" aria-controls="userTable" disabled>
+                        </label>
+                        <p id="userResultCount" role="status"></p>
+                    </div>
+                    <div class="card">
+                        <div class="table-responsive" tabindex="0" role="region" aria-label="Bảng danh sách người dùng">
+                            <table id="userTable">
+                                <thead>
+                                    <tr>
+                                        <th>Email</th>
+                                        <th>Tên</th>
+                                        <th>Trạng thái</th>
+                                        <th>Đăng nhập cuối</th>
+                                        <th>Thiết bị</th>
+                                        <th>Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="userBody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="adminLearning" class="admin-panel" tabindex="-1" aria-labelledby="adminLearningTitle" hidden>
+                    <div class="card">
+                        <h2 id="adminLearningTitle" class="admin-heading">Theo dõi học tập</h2>
+                        <p>Thời gian hoạt động là ước tính từ tín hiệu trên trang học.</p>
+                        <div data-learning-tabs aria-label="Góc nhìn học tập">
+                            <button type="button" data-view="overview" aria-pressed="true">Tổng quan</button>
+                            <button type="button" data-view="course" aria-pressed="false">Theo môn học</button>
+                            <button type="button" data-view="student" aria-pressed="false">Theo sinh viên</button>
+                        </div>
+                        <div data-learning-controls>
+                            <label class="admin-field">Khoảng ngày
+                                <select data-learning-range><option value="1">Hôm nay</option><option value="7">7 ngày</option><option value="30">30 ngày</option><option value="custom">Tùy chọn</option></select>
+                            </label>
+                            <label class="admin-field" data-learning-from hidden>Từ ngày<input type="date"></label>
+                            <label class="admin-field" data-learning-to hidden>Đến ngày<input type="date"></label>
+                            <label class="admin-field" data-learning-course hidden>Môn học<select></select></label>
+                            <label class="admin-field" data-learning-search hidden>Tìm tên hoặc email<input type="search"></label>
+                            <label class="admin-field" data-learning-student hidden>Sinh viên<select></select></label>
+                        </div>
+                        <div data-learning-feedback>
+                            <p data-learning-status role="status" tabindex="-1">Thu thập thống kê học tập chưa bật.</p>
+                            <button type="button" data-learning-retry hidden>Thử tải lại</button>
+                        </div>
+                        <div data-learning-results></div>
+                    </div>
+                </section>
+
+                <section id="adminCourses" class="admin-panel" tabindex="-1" aria-labelledby="adminCoursesTitle" hidden>
+                    <div class="card">
+                        <h2 id="adminCoursesTitle" class="admin-heading">Quản lý môn học</h2>
+                        <form>
+                            <div data-course-filters>
+                                <label class="admin-field">Tìm môn học
+                                    <input type="search" data-course-filter placeholder="Tên hoặc mã môn">
+                                </label>
+                                <label class="admin-field">Trạng thái
+                                    <select data-course-filter>
+                                        <option value="all">Tất cả</option>
+                                        <option value="theory-on">Đang hiện lý thuyết</option>
+                                        <option value="theory-off">Đã ẩn lý thuyết</option>
+                                        <option value="practice-on">Đang hiện luyện đề</option>
+                                        <option value="practice-off">Đã ẩn luyện đề</option>
+                                        <option value="no-practice">Chưa có luyện đề</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <div data-course-actions>
+                                <p data-course-status role="status">Đang tải cấu hình môn học…</p>
+                                <div data-course-action-buttons>
+                                    <button class="admin-announcement-save" type="submit" disabled>Lưu cấu hình</button>
+                                    <button class="admin-btn-secondary" type="button" data-course-cancel disabled>Hủy</button>
+                                    <button class="admin-btn-secondary" type="button" data-course-defaults disabled>Khôi phục mặc định</button>
+                                    <button class="admin-btn-secondary" type="button" data-course-reload hidden>Tải lại cấu hình</button>
+                                </div>
+                            </div>
+                            <div data-course-table role="table" aria-label="Danh mục môn học">
+                                <div data-course-columns role="row">
+                                    <span role="columnheader">Môn học</span>
+                                    <span role="columnheader">Lý thuyết</span>
+                                    <span role="columnheader">Luyện đề</span>
+                                </div>
+                                <div data-course-list role="rowgroup"></div>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <section id="adminNotifications" class="admin-panel" tabindex="-1" aria-labelledby="adminNotificationsTitle" hidden>
+                    <div class="admin-announcement-layout">
+                        <form id="announcementForm" class="admin-announcement-editor">
+                            <h2 id="adminNotificationsTitle" class="admin-heading">Thông báo trang chủ</h2>
+                            <p id="announcementLastUpdated" hidden>Cập nhật lần cuối <time id="announcementUpdatedAt"></time></p>
+                            <fieldset disabled>
+                                <label class="admin-announcement-toggle">
+                                    <input id="announcementEnabled" type="checkbox">
+                                    Hiển thị banner trang chủ
+                                </label>
+                                <label class="admin-field">
+                                    Tiêu đề
+                                    <input id="announcementTitle" type="text" maxlength="120">
+                                </label>
+                                <label class="admin-field">
+                                    Nội dung
+                                    <textarea id="announcementMessage" maxlength="2000" rows="6"></textarea>
+                                </label>
+                                <button id="announcementSave" class="admin-announcement-save" type="submit">Lưu thay đổi</button>
+                            </fieldset>
+                            <p id="announcementStatus" class="admin-announcement-status" role="status">Đang tải thông báo…</p>
+                        </form>
+                        <div class="admin-announcement-preview">
+                            <h3 class="admin-heading">Xem trước banner</h3>
+                            <p id="announcementPreviewState">Bản xem trước xuất hiện khi có nội dung.</p>
+                            <div id="announcementPreviewBanner" class="admin-announcement-banner" hidden>
+                                <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-megaphone"/></svg>
+                                <div>
+                                    <strong id="announcementPreviewTitle"></strong>
+                                    <p id="announcementPreviewMessage"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr style="margin: 32px 0; border: 0; border-top: 1px solid var(--admin-line);">
+
+                    <div class="admin-announcement-layout" id="popupAdminSection">
+                        <form id="popupForm" class="admin-announcement-editor">
+                            <h2 id="adminPopupHeading" class="admin-heading">Cấu hình Popup nổi bật</h2>
+                            <p id="popupLastUpdated" hidden>Cập nhật lần cuối <time id="popupUpdatedAt"></time></p>
+                            <fieldset id="popupFields" disabled>
+                                <label class="admin-announcement-toggle">
+                                    <input id="popupEnabled" type="checkbox">
+                                    Bật hiển thị Popup
+                                </label>
+                                <label class="admin-field">
+                                    Tiêu đề
+                                    <input id="popupTitle" type="text" maxlength="120" placeholder="Tiêu đề popup...">
+                                </label>
+                                <label class="admin-field">
+                                    Nội dung
+                                    <textarea id="popupMessage" maxlength="2000" rows="5" placeholder="Nội dung popup..."></textarea>
+                                </label>
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px;">
+                                    <label class="admin-field">
+                                        Nút hành động (CTA)
+                                        <input id="popupCtaText" type="text" maxlength="50" placeholder="VD: Khám phá ngay">
+                                    </label>
+                                    <label class="admin-field">
+                                        Đường dẫn nội bộ (CTA Link)
+                                        <input id="popupCtaLink" type="text" maxlength="200" placeholder="VD: /KTQT">
+                                    </label>
+                                </div>
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px;">
+                                    <label class="admin-field">
+                                        Tần suất hiển thị
+                                        <select id="popupFrequency">
+                                            <option value="daily">Một lần mỗi ngày (daily)</option>
+                                            <option value="once">Chỉ hiện một lần (once)</option>
+                                            <option value="session">Một lần mỗi phiên tab (session)</option>
+                                            <option value="always">Mỗi lần tải trang (always)</option>
+                                        </select>
+                                    </label>
+                                    <label class="admin-field">
+                                        Thời điểm hết hạn · Giờ Việt Nam (GMT+7, tùy chọn)
+                                        <input id="popupExpiresAt" type="datetime-local">
+                                    </label>
+                                </div>
+                                <div class="admin-field" style="margin-top: 14px; padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid var(--admin-line);">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                                        <div>
+                                            <span style="font-size: 0.85rem; font-weight: 600; color: var(--admin-ink);">Phiên bản thông báo (ID):</span>
+                                            <code id="popupCurrentIdText" style="margin-left: 6px; font-size: 0.85rem; color: var(--admin-teal); font-weight: 600;">(Chưa có)</code>
+                                        </div>
+                                        <button id="popupPublishNew" type="button" class="admin-btn-secondary" style="padding: 6px 12px; font-size: 0.82rem; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-weight: 500;">
+                                            Phát hành phiên bản mới (Đổi ID)
+                                        </button>
+                                    </div>
+                                    <p style="margin: 6px 0 0; font-size: 0.8rem; color: var(--admin-muted); line-height: 1.4;">
+                                        <strong>Lưu cấu hình:</strong> Giữ nguyên ID. Nếu giữ tần suất once, người đã xem sẽ không thấy lại. Đổi tần suất chỉ có hiệu lực khi tải lại trang với người đã thấy ID này. <strong>Phát hành mới:</strong> Cấp ID mới để tất cả người dùng thấy lại thông báo theo tần suất đã chọn.
+                                    </p>
+                                </div>
+                                <p id="popupOwnerNotice" style="font-size: 0.85rem; color: var(--admin-muted);" hidden>Chỉ Owner mới có quyền chỉnh sửa và lưu cấu hình Popup.</p>
+                                <div style="display: flex; gap: 10px; align-items: center; margin-top: 14px;">
+                                    <button id="popupSave" class="admin-announcement-save" type="submit">Lưu cấu hình Popup</button>
+                                </div>
+                            </fieldset>
+                            <p id="popupStatus" class="admin-announcement-status" role="status">Đang tải popup…</p>
+                        </form>
+                        <div class="admin-announcement-preview">
+                            <h3 class="admin-heading">Xem trước Popup</h3>
+                            <p id="popupPreviewState">Bản xem trước xuất hiện khi có nội dung.</p>
+                            <div id="popupPreviewBox" class="card" style="padding: 20px; border: 1px solid #ccfbf1; background: #fff; border-radius: 12px; margin-top: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);" hidden>
+                                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px;">
+                                    <strong id="popupPreviewTitle" style="font-size: 1.1rem; color: var(--admin-ink);"></strong>
+                                    <span style="font-size: 1.25rem; color: #94a3b8; line-height: 1; cursor: default;" aria-hidden="true">&times;</span>
+                                </div>
+                                <p id="popupPreviewMessage" style="color: var(--admin-muted); font-size: 0.95rem; white-space: pre-wrap; margin-bottom: 16px;"></p>
+                                <div id="popupPreviewCtaWrapper" hidden>
+                                    <span id="popupPreviewCta" style="display: inline-block; padding: 6px 14px; background: var(--admin-teal); color: white; border-radius: 6px; font-size: 0.85rem; font-weight: 500;"></span>
+                                </div>
+                                <div id="popupPreviewMeta" style="margin-top: 16px; padding-top: 10px; border-top: 1px dashed #e2e8f0; font-size: 0.8rem; color: #64748b;">
+                                    <div>Tần suất: <strong id="popupPreviewFrequencyText">Một lần mỗi ngày (daily)</strong></div>
+                                    <div id="popupPreviewExpiryWrapper" hidden>Hết hạn: <strong id="popupPreviewExpiryText"></strong></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="adminFeedback" class="admin-panel" tabindex="-1" aria-labelledby="adminFeedbackTitle" hidden>
+                    <div class="admin-intro" style="margin-bottom: 16px;">
+                        <h2 id="adminFeedbackTitle" class="admin-heading">Hộp thư góp ý & Phản hồi</h2>
+                        <p>Xem góp ý từ sinh viên và gửi câu trả lời trực tiếp.</p>
+                    </div>
+
+                    <div class="admin-feedback-layout">
+                        <!-- Danh sách hội thoại (Master) -->
+                        <div class="admin-feedback-list-pane">
+                            <div class="admin-feedback-list-header">
+                                <strong style="font-size: 0.95rem; color: var(--admin-ink);">Danh sách hội thoại</strong>
+                                <span id="feedbackCountBadge" style="font-size: 0.8rem; color: var(--admin-muted);">Tối đa 50</span>
+                            </div>
+                            <ul id="feedbackList" class="admin-feedback-list" role="listbox" aria-label="Danh sách hội thoại">
+                                <li class="admin-feedback-item" style="cursor: default; color: var(--admin-muted); text-align: center; padding: 24px;">
+                                    Đang tải danh sách góp ý…
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Chi tiết hội thoại (Detail) -->
+                        <div class="admin-feedback-detail-pane">
+                            <div id="feedbackDetailEmpty" style="margin: auto; text-align: center; padding: 40px; color: var(--admin-muted);">
+                                <svg class="admin-icon" style="width: 48px; height: 48px; margin: 0 auto 12px; color: #cbd5e1;"><use href="#admin-icon-inbox"/></svg>
+                                <p style="font-weight: 500;">Chọn một cuộc hội thoại từ danh sách bên trái để xem và trả lời.</p>
+                            </div>
+
+                            <div id="feedbackDetailActive" style="display: none; flex-direction: column; height: 100%;">
+                                <div class="admin-feedback-detail-header">
+                                    <div>
+                                        <strong id="feedbackActiveName" style="font-size: 1.05rem; color: var(--admin-ink); display: block;"></strong>
+                                        <span id="feedbackActiveEmail" style="font-size: 0.85rem; color: var(--admin-muted);"></span>
+                                    </div>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <label for="feedbackStatusSelect" style="font-size: 0.85rem; color: var(--admin-muted); font-weight: 500;">Trạng thái:</label>
+                                        <select id="feedbackStatusSelect" style="padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-size: 0.85rem;">
+                                            <option value="pending">Chờ xử lý</option>
+                                            <option value="replied">Đã phản hồi</option>
+                                            <option value="closed">Đã đóng</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div id="feedbackMessagesBody" class="admin-feedback-messages-body" tabindex="0" role="log" aria-live="polite" aria-label="Nội dung tin nhắn">
+                                </div>
+
+                                <form id="feedbackReplyForm" class="admin-feedback-reply-form">
+                                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                                        <label for="feedbackReplyInput" style="font-size: 0.85rem; font-weight: 500; color: var(--admin-ink);">Phản hồi cho sinh viên:</label>
+                                        <span id="feedbackCharCount" style="font-size: 0.75rem; color: var(--admin-muted);">0 / 500</span>
+                                    </div>
+                                    <textarea id="feedbackReplyInput" maxlength="500" rows="3" placeholder="Nhập câu trả lời (tối đa 500 ký tự)..." style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; resize: vertical;" required></textarea>
+                                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                                        <span id="feedbackReplyStatus" style="font-size: 0.85rem;" role="status"></span>
+                                        <button id="feedbackSendBtn" type="submit" class="admin-announcement-save" style="padding: 6px 16px;">Gửi phản hồi</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <section id="adminSettings" class="admin-panel" tabindex="-1" aria-label="Cài đặt" hidden>
+                    <div class="card" style="margin-bottom: 2rem; padding: 1.5rem 2rem;">
+                        <h2 class="admin-config-heading" style="margin-bottom: 1rem; font-size: 1.25rem; color: #1e2937;">
+                            <svg class="admin-icon" aria-hidden="true"><use href="#admin-icon-sliders"/></svg>
+                            Điều Khiển Số Người Học
+                        </h2>
+                        <div style="display: flex; gap: 2rem; align-items: center; flex-wrap: wrap;">
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 500;">
+                                <input type="checkbox" id="autoModeToggle" onchange="updateOnlineConfig()" style="width: 1.2rem; height: 1.2rem;">
+                                Bật tự động (Nhảy số theo khung giờ)
+                            </label>
+
+                            <div id="manualSettings" style="display: flex; gap: 1rem; align-items: center; padding-left: 1rem; border-left: 2px solid #e2e8f0;">
+                                <span style="font-weight: 500;">Chế độ ép số:</span>
+                                <label>Min: <input type="number" id="manualMin" value="40" onchange="updateOnlineConfig()" style="width: 70px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px;"></label>
+                                <label>Max: <input type="number" id="manualMax" value="50" onchange="updateOnlineConfig()" style="width: 70px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px;"></label>
+                            </div>
+                            <span id="saveStatus" style="color: #10b981; font-size: 0.9rem; font-weight: 600; opacity: 0; transition: opacity 0.3s;">Đã lưu!</span>
+                        </div>
+                    </div>
+                    <form id="adminSessionSettings" class="card admin-role-card" hidden>
+                        <h2 class="admin-heading">Quản lý phiên đăng nhập</h2>
+                        <p>Áp dụng cho sinh viên, Editor và Owner khi mở hoặc tải lại trang.</p>
+                        <fieldset>
+                            <legend>Thời gian không hoạt động</legend>
+                            <label class="admin-field">Đơn vị<select name="idleMinutesUnit">
+                                <option value="0">Không giới hạn</option><option value="1">Phút</option>
+                                <option value="60">Giờ</option><option value="1440">Ngày</option>
+                            </select></label>
+                            <label class="admin-field">Thời lượng<input name="idleMinutes" type="number" min="1" step="1" required></label>
+                        </fieldset>
+                        <fieldset>
+                            <legend>Thời hạn đăng nhập tối đa</legend>
+                            <label class="admin-field">Đơn vị<select name="maxMinutesUnit">
+                                <option value="0">Không giới hạn</option><option value="1">Phút</option>
+                                <option value="60">Giờ</option><option value="1440">Ngày</option>
+                            </select></label>
+                            <label class="admin-field">Thời lượng<input name="maxMinutes" type="number" min="1" step="1" required></label>
+                        </fieldset>
+                        <label class="admin-field">Cảnh báo trước khi hết hạn<select name="warningMinutes">
+                            <option value="0">Không cảnh báo</option><option value="1">1 phút</option>
+                            <option value="3">3 phút</option><option value="5">5 phút</option>
+                            <option value="10">10 phút</option><option value="15">15 phút</option>
+                        </select></label>
+                        <button type="submit" class="admin-btn-primary">Lưu cấu hình phiên</button>
+                        <p role="status"></p>
+                    </form>
+                    <section class="card admin-role-card" aria-labelledby="adminRoleTitle">
+                        <h2 id="adminRoleTitle" class="admin-heading">Phân quyền quản trị</h2>
+                        <form id="adminRoleForm">
+                            <label class="admin-field" for="adminRoleCandidates">
+                                Chọn tài khoản theo email và UID
+                                <select id="adminRoleCandidates" required disabled>
+                                    <option value="">Chọn tài khoản</option>
+                                </select>
+                            </label>
+                            <button id="adminRoleGrant" type="submit" class="admin-announcement-save" disabled>Cấp quyền Editor</button>
+                            <p id="adminRoleStatus" class="admin-announcement-status" role="status"></p>
+                        </form>
+                        <h3 class="admin-heading">Editor hiện tại</h3>
+                        <p id="adminRoleListStatus" role="status">Đang tải danh sách Editor…</p>
+                        <ul id="adminEditorList" class="admin-editor-list"></ul>
+                    </section>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="admin-login-chart.js"></script>
+    <script src="admin.js?v=1002"></script>
+
+    <div id="historyModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle" style="font-size: 1.25rem;">Lịch sử đăng nhập</h2>
+                <button id="closeHistoryModalBtn" class="close-btn" type="button" aria-label="Đóng lịch sử">&times;</button>
+            </div>
+            <div class="modal-body">
+                <ul id="historyList" class="history-list">
+                </ul>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

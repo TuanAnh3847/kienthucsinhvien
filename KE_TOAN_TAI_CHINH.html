@@ -260,6 +260,36 @@
 
   </style>
 <link rel="stylesheet" href="/reading.css">
+<style>
+  .flash-grid {
+    gap:.75rem;
+    max-inline-size:64rem;
+    margin-inline:auto;
+    align-items:start;
+  }
+  .tab-content .flash-grid > .flip-card {
+    min-width:0;
+    min-height:116px;
+  }
+  .flash-grid > .flip-card > .flip-inner {
+    height:auto;
+  }
+  .flash-grid > .flip-card > .flip-inner > :is(.flip-front,.flip-back) {
+    min-height:116px;
+    padding:.75rem;
+    overflow-wrap:anywhere;
+  }
+  @media (min-width:761px) {
+    .flash-grid { align-items:stretch; }
+    .tab-content .flash-grid > .flip-card { display:grid; }
+  }
+  @media (max-width:1024px) {
+    .flash-grid { max-inline-size:34rem; }
+  }
+  @media (max-width:760px) {
+    .flash-grid { max-inline-size:22rem; }
+  }
+</style>
 <script defer src="/reading.js"></script>
 </head>
 

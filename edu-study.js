@@ -2,22 +2,24 @@
  * Existing select values and page-owned checking/reset logic remain authoritative.
  */
 (function enhanceStudyChoices() {
-    const practiceRoutes = {
-        '/NLKT': '/NguyenLyKeToan-LuyenDe',
-        '/TCCN': '/TCCN-LuyenDe',
-        '/KTQT': '/KTQT-LuyenDe',
-        '/NMLH': '/NhapMonLuatHoc-LuyenDe',
-        '/NLTTTC': '/NLTTTC-LuyenDe',
-        '/LTMQT': '/LTMQT-LuyenDe'
-    };
-    const practiceRoute = practiceRoutes[window.EDU_PAGE_CONFIG?.route];
     const intro = document.getElementById('course-intro') || document.querySelector('main > div.text-center');
-    if (practiceRoute && intro) {
+    async function addPracticeLink() {
+        const { courses } = await import('./course-catalog.js');
+        const course = courses.find(item => item.theoryUrl === window.EDU_PAGE_CONFIG?.route);
+        if (!course?.practiceUrl) return;
+        const { loadPublicCourseEntries } = await import('./course-settings.js');
+        const entries = await loadPublicCourseEntries();
+        if (!entries[course.code].practiceVisible) return;
         const link = document.createElement('a');
-        link.href = practiceRoute;
+        link.href = course.practiceUrl;
         link.className = 'study-practice-link';
         link.textContent = 'Luyện đề và tự kiểm tra →';
         intro.appendChild(link);
+    }
+    if (intro && window.EDU_PAGE_CONFIG?.route) {
+        const start = () => void addPracticeLink().catch(error => console.warn('Không tải được liên kết luyện đề:', error));
+        if (document.readyState === 'complete') start();
+        else document.addEventListener('DOMContentLoaded', start, { once: true });
     }
     const groups = [];
     document.querySelectorAll('main .quiz-row, main .match-row').forEach((row, index) => {

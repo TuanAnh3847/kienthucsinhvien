@@ -25,13 +25,13 @@ const firebaseConfig = {
     appId: "1:935684041177:web:f2cfe5dbc27275d8c611c8"
 };
 
-if (!firebase.apps.length) {
+if (window.firebase?.apps && !firebase.apps.length) {
     firebase.initializeApp(firebaseConfig);
 }
 
-const auth = firebase.auth();
-const db = firebase.database();
-const provider = new firebase.auth.GoogleAuthProvider();
+const auth = window.firebase?.auth?.();
+const db = window.firebase?.database?.();
+const provider = window.firebase?.auth?.GoogleAuthProvider ? new firebase.auth.GoogleAuthProvider() : null;
 
 
 // ===============================
@@ -63,6 +63,7 @@ function detectDevice(userAgent) {
 }
 
 function saveUserInfo(user) {
+    if (!db) return;
     const now = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
     
     const data = {
@@ -76,9 +77,47 @@ function saveUserInfo(user) {
     db.ref("users/" + user.uid).update(data).catch(console.error);
 }
 
+let sessionTimeout, timeoutPending = false, timeoutLocked = false, timeoutEpoch = 0;
+window.eduSessionAllowed = () => !timeoutPending && !timeoutLocked && (!sessionTimeout || sessionTimeout.check());
+
+let dailyMetricsModule;
+let dailyMetricsUser;
+let dailyMetricsEpoch = 0;
+let dailyMetricsSigningOut = false;
+
+function recordDailyAccount(user, type) {
+    const options = db?.app?.options;
+    if (!/^demo-/.test(options?.projectId || '') ||
+        !/^http:\/\/(?:127\.0\.0\.1|localhost):\d+(?:[/?]|$)/.test(options?.databaseURL || '') ||
+        !user || auth.currentUser !== user || dailyMetricsSigningOut ||
+        /^\/admin(?:\.html)?\/?$/.test(window.location.pathname)) return;
+    const epoch = dailyMetricsEpoch;
+    dailyMetricsModule ??= import('./daily-account-metrics.js').then(({ createDailyAccountMetrics }) =>
+        createDailyAccountMetrics(db, firebase.database.ServerValue.TIMESTAMP, (candidate, kind) =>
+            auth.currentUser === candidate && !dailyMetricsSigningOut && window.eduSessionAllowed() &&
+            !window.PracticeAuth?.isSigningOut() && (kind === 'login' ||
+                (dailyMetricsUser === candidate && document.visibilityState === 'visible'))));
+    void dailyMetricsModule.then(async metrics => {
+        if (epoch !== dailyMetricsEpoch || auth.currentUser !== user || dailyMetricsSigningOut) return;
+        metrics.session(user);
+        const startedAt = performance.now();
+        if (await metrics.record(user, type) === 'retry' && type === 'login') {
+            // One retry for this popup only. Rules enforce the signed-time window.
+            window.setTimeout(() => {
+                if (epoch === dailyMetricsEpoch && auth.currentUser === user && !dailyMetricsSigningOut &&
+                    performance.now() - startedAt < 300000) void metrics.record(user, type);
+            }, 5000);
+        }
+    }).catch(() => {});
+}
+
+window.addEventListener('online', () => {
+    if (window.eduSessionAllowed() && !dailyMetricsSigningOut && dailyMetricsModule) void dailyMetricsModule.then(metrics => metrics.reconnect()).catch(() => {});
+});
+
 function recordLoginHistory(user) {
     const now = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
-    return db.ref("users/" + user.uid + "/login_history").push(now);
+    return db?.ref("users/" + user.uid + "/login_history").push(now);
 }
 
 
@@ -108,25 +147,39 @@ function hideLoading() {
     if (loader) loader.remove();
 }
 
+function setAccountExpanded(profile, panel, expanded) {
+    panel.hidden = !expanded;
+    profile?.setAttribute("aria-expanded", String(expanded));
+}
+
 function updateNavbar(user) {
     const loginBtn = document.getElementById("nav-login-btn");
+    const wrapper = document.getElementById("nav-account-wrapper");
     const profile = document.getElementById("nav-user-profile");
+    const signedIn = Boolean(user);
 
+    if (loginBtn) {
+        loginBtn.hidden = signedIn;
+        loginBtn.classList.toggle("hidden", signedIn);
+    }
+    if (wrapper) {
+        wrapper.hidden = !signedIn;
+    } else if (profile) {
+        // Practice pages retain their existing profile button.
+        profile.classList.toggle("hidden", !signedIn);
+        profile.classList.toggle("flex", signedIn);
+    }
     if (user) {
-        loginBtn?.classList.add("hidden");
-        profile?.classList.remove("hidden");
-        profile?.classList.add("flex");
-
-        // Đã sửa lại lỗi ngữ pháp ở 4 dòng dưới đây:
         const avatarEl = document.getElementById("user-avatar");
         const nameEl = document.getElementById("user-name");
-        
+        const menuNameEl = document.getElementById("nav-menu-name");
+
         if (avatarEl) avatarEl.setAttribute("src", user.photoURL || "/android-chrome-192x192.png");
-        if (nameEl) nameEl.innerText = user.displayName || "Sinh Viên";
-    } else {
-        loginBtn?.classList.remove("hidden");
-        profile?.classList.add("hidden");
-        profile?.classList.remove("flex");
+        if (nameEl) nameEl.textContent = user.displayName || "Sinh Viên";
+        if (menuNameEl) menuNameEl.textContent = user.displayName || "Sinh Viên";
+    } else if (wrapper) {
+        const panel = document.getElementById("nav-account-menu");
+        if (panel) setAccountExpanded(profile, panel, false);
     }
 }
 
@@ -151,14 +204,14 @@ function showWelcomeModal() {
 
 function hideWelcomeModal() {
     // Nếu ở trang môn học MÀ chưa đăng nhập -> Chặn không cho tắt, đá về trang chủ
-    if (!isHomePage() && !auth.currentUser) {
+    if (!isHomePage() && !auth?.currentUser) {
         window.location.href = "/";
         return;
     }
 
     document.getElementById("welcome-modal")?.classList.add("hidden");
     if (welcomeTrigger?.isConnected && welcomeTrigger !== document.body) welcomeTrigger.focus();
-    else document.getElementById(auth.currentUser ? 'nav-user-profile' : 'nav-login-btn')?.focus();
+    else document.getElementById(auth?.currentUser ? 'nav-user-profile' : 'nav-login-btn')?.focus();
 }
 
 document.addEventListener('keydown', event => {
@@ -205,7 +258,7 @@ window.loginGoogleReal = () => {
         loginInFlight = Promise.resolve(auth.signInWithPopup(provider))
             .then(async (credential) => {
                 if (!credential?.user) return credential;
-                authStorage.setItem('last_active_time', Date.now());
+                recordDailyAccount(credential.user, 'login');
 
                 try {
                     await recordLoginHistory(credential.user);
@@ -237,16 +290,27 @@ window.requestLogin = () => {
 };
 
 window.logoutReal = async () => {
+    if (!auth || window.PracticeAuth?.isSigningOut()) return false;
     if (!confirm("Bạn có chắc chắn muốn đăng xuất khỏi hệ thống?")) return false;
 
+    dailyMetricsSigningOut = true;
+    const practiceSession = window.PracticeAuth?.session();
     try {
+        if (window.PracticeAuth) await window.PracticeAuth.beginSignOut();
         await releasePresence();
         await auth.signOut();
         authStorage.removeItem("onthi_role");
-        authStorage.removeItem('last_active_time');
         window.location.href = "/";
         return true;
     } catch (error) {
+        dailyMetricsSigningOut = false;
+        if (window.PracticeAuth?.isSigningOut()) {
+            if (practiceSession && auth.currentUser?.uid === practiceSession.uid && window.eduSessionAllowed()) {
+                window.PracticeAuth.setState('authenticated', practiceSession.uid);
+            } else {
+                window.PracticeAuth.setState('error');
+            }
+        }
         if (auth.currentUser) startPresence(auth.currentUser);
         console.error("Sign-out failed:", error);
         alert("Không thể đăng xuất: " + (error?.message || "Không xác định"));
@@ -292,7 +356,7 @@ function releasePresence() {
 }
 
 function startPresence(user) {
-    if (presence?.uid === user.uid) return;
+    if (!db || presence?.uid === user.uid) return;
     const current = {
         uid: user.uid,
         userRef: db.ref('users/' + user.uid),
@@ -314,33 +378,113 @@ function startPresence(user) {
 }
 
 function initializeAuthUI() {
-    document.getElementById('nav-user-profile')?.addEventListener('keydown', event => {
-        if (event.key === 'Enter' || event.key === ' ') {
+    if (!auth || !provider) {
+        window.PracticeAuth?.setState('error');
+        return;
+    }
+    const wrapper = document.getElementById('nav-account-wrapper');
+    const profile = document.getElementById('nav-user-profile');
+    const panel = document.getElementById('nav-account-menu');
+    const logoutBtn = document.getElementById('nav-logout-btn');
+
+    if (wrapper && profile && panel) {
+        profile.addEventListener('click', () => {
+            setAccountExpanded(profile, panel, panel.hidden);
+        });
+
+        wrapper.addEventListener('keydown', event => {
+            if (event.key !== 'Escape' || panel.hidden) return;
             event.preventDefault();
+            profile.focus();
+            setAccountExpanded(profile, panel, false);
+        });
+
+        wrapper.addEventListener('focusout', event => {
+            if (!wrapper.contains(event.relatedTarget)) setAccountExpanded(profile, panel, false);
+        });
+
+        document.addEventListener('click', event => {
+            if (!wrapper.contains(event.target)) setAccountExpanded(profile, panel, false);
+        }, true);
+
+        logoutBtn?.addEventListener('click', () => {
+            if (panel.hidden) return;
+            profile.focus();
+            setAccountExpanded(profile, panel, false);
             window.logoutReal();
+        });
+    } else if (profile) {
+        // Practice pages use a non-button profile control.
+        profile.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                profile.click();
+            }
+        });
+    }
+
+    auth.onAuthStateChanged(async user => {
+        if ((user ?? null) !== (auth.currentUser ?? null)) return;
+        timeoutEpoch++;
+        sessionTimeout?.stop();
+        sessionTimeout = null;
+        timeoutLocked = false;
+        timeoutPending = typeof user?.getIdTokenResult === 'function';
+        dailyMetricsSigningOut = false;
+        if ((user ?? null) === (auth.currentUser ?? null) && dailyMetricsUser !== user) {
+            const previous = dailyMetricsUser;
+            dailyMetricsUser = user;
+            if (previous) {
+                dailyMetricsEpoch++;
+                if (dailyMetricsModule) void dailyMetricsModule.then(metrics => metrics.session(null)).catch(() => {});
+            }
         }
-    });
-    auth.onAuthStateChanged(user => {
+        if (window.PracticeAuth && (user?.uid ?? null) !== (auth.currentUser?.uid ?? null)) return;
         if (presence && presence.uid !== user?.uid) void stopPresence();
         updateNavbar(user);
         if (user) {
-            const lastActive = Number(authStorage.getItem('last_active_time'));
-            if (lastActive > 0 && Date.now() - lastActive > IDLE_TIMEOUT_MS) {
-                void checkIdleTime();
-                return;
+            if (typeof user.getIdTokenResult === 'function') {
+                const epoch = timeoutEpoch;
+                const initialize = import('./session-timeout.js').then(({ createSessionTimeout }) => createSessionTimeout({
+                    user, auth, database: db, activity: () => recordDailyAccount(user, 'active'),
+                    expire: async () => {
+                        timeoutLocked = true;
+                        dailyMetricsSigningOut = true;
+                        if (window.PracticeAuth && !window.PracticeAuth.isSigningOut()) await window.PracticeAuth.beginSignOut();
+                        await new Promise(resolve => setTimeout(resolve, 350));
+                        if (auth.currentUser !== user) return;
+                        await releasePresence();
+                        if (auth.currentUser === user) await auth.signOut();
+                    }
+                })).then(timeout => {
+                    if (!timeout || epoch !== timeoutEpoch || auth.currentUser !== user) { timeout?.stop(); return false; }
+                    sessionTimeout = timeout;
+                    timeoutPending = false;
+                    return timeout.check();
+                }).catch(error => {
+                    if (epoch === timeoutEpoch) window.PracticeAuth?.setState('error');
+                    console.warn('Không thể khởi tạo thời hạn phiên:', error);
+                    return false;
+                });
+                window.eduSessionReady = initialize;
+                if (!await initialize || epoch !== timeoutEpoch || auth.currentUser !== user) return;
             }
-            if (!Number.isFinite(lastActive) || lastActive <= 0) resetIdleTimer();
+            if (window.eduSessionAllowed() && !window.PracticeAuth?.isSigningOut()) {
+                window.PracticeAuth?.setState('authenticated', user.uid);
+            }
             authStorage.setItem('onthi_role', 'member');
             const modal = document.getElementById('welcome-modal');
             if (modal && !modal.classList.contains('hidden')) hideWelcomeModal();
             saveUserInfo(user);
             startPresence(user);
+            if (document.visibilityState === 'visible') recordDailyAccount(user, 'active');
         } else {
+            window.PracticeAuth?.setState('guest');
             if (authStorage.getItem('onthi_role') === 'member') authStorage.removeItem('onthi_role');
-            authStorage.removeItem('last_active_time');
             if (!isHomePage() && document.getElementById('welcome-modal')) showWelcomeModal();
         }
     }, error => {
+        window.PracticeAuth?.setState('error');
         console.warn('Không thể khôi phục phiên đăng nhập:', error);
         updateNavbar(null);
     });
@@ -356,7 +500,7 @@ let onlineInterval = null;
 function startMockOnlineCounter() {
     const onlineEl = document.getElementById('online-count');
     // Nếu trang nào không có thẻ id="online-count" thì nó tự động bỏ qua, không báo lỗi
-    if (!onlineEl) return; 
+    if (!onlineEl || !db) return;
 
     // Khai báo mặc định đề phòng Firebase load chậm
     let config = { isAutoMode: true, min: 40, max: 50 };
@@ -406,55 +550,3 @@ function startMockOnlineCounter() {
 // Kích hoạt khi web tải xong
 window.addEventListener('load', startMockOnlineCounter);
 if (document.readyState === 'complete') queueMicrotask(startMockOnlineCounter);
-
-// ===============================
-// ⏱️ HỆ THỐNG AUTO LOGOUT KHI TREO MÁY CỦA ADMIN
-// ===============================
-
-// Sếp muốn đổi thành 12 hay 48 tiếng thì cứ sửa số 24 ở dòng dưới nha:
-const IDLE_TIMEOUT_HOURS = 24; 
-const IDLE_TIMEOUT_MS = IDLE_TIMEOUT_HOURS * 60 * 60 * 1000;
-
-// Hàm này chạy mỗi khi người dùng có thao tác (chứng tỏ họ còn sống)
-function resetIdleTimer() {
-    // Chỉ ghi nhận nếu đang có người đăng nhập
-    if (auth.currentUser && !idleLogoutInFlight) {
-        authStorage.setItem('last_active_time', Date.now());
-    }
-}
-
-// Thằng bảo vệ đi tuần tra xem có ai treo máy lố giờ không
-let idleLogoutInFlight = false;
-async function checkIdleTime() {
-    const lastActive = authStorage.getItem('last_active_time');
-    if (lastActive && auth.currentUser && !idleLogoutInFlight) {
-        const timeIdle = Date.now() - parseInt(lastActive);
-        
-        if (timeIdle > IDLE_TIMEOUT_MS) {
-            // Treo máy quá 24h -> Kích hoạt lệnh Đăng xuất
-            idleLogoutInFlight = true;
-            try {
-                await releasePresence();
-                await auth.signOut();
-                authStorage.removeItem('last_active_time');
-                authStorage.removeItem('onthi_role');
-                alert(`Phiên đăng nhập đã hết hạn sau ${IDLE_TIMEOUT_HOURS} giờ không hoạt động để bảo mật. Sinh viên vui lòng đăng nhập lại nhé!`);
-                window.location.reload();
-            } catch (error) {
-                console.warn('Không thể đăng xuất phiên hết hạn:', error);
-                if (auth.currentUser) startPresence(auth.currentUser);
-            } finally {
-                idleLogoutInFlight = false;
-            }
-        }
-    }
-}
-
-// Lắp camera theo dõi các hành động: Di chuột, gõ phím, cuộn trang, click chuột, và chạm màn hình (mobile)
-['mousemove', 'keydown', 'scroll', 'click', 'touchstart'].forEach(evt => {
-    window.addEventListener(evt, resetIdleTimer, { passive: true });
-});
-
-// Cứ mỗi 1 phút (60000 mili-giây), bảo vệ đi tuần tra 1 lần
-setInterval(checkIdleTime, 60000);
-

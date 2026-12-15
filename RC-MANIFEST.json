@@ -1,0 +1,326 @@
+{
+  "status": "candidate_pending_owner_gate",
+  "referenceHead": "26b26c2b0bfbde975d4ceedabb6e0dbe675f9677",
+  "firebaseCandidate": {
+    "project": "tuananh-6b0a0",
+    "site": "tuananh-6b0a0"
+  },
+  "hostingFiles": 52,
+  "originalP1Verified": 46,
+  "reservedHostingRoutes": [
+    "/__/firebase/init.js",
+    "/__/firebase/init.json"
+  ],
+  "files": [
+    {
+      "path": ".firebaserc",
+      "bytes": 55,
+      "sha256": "c6cdbc7a6afdad9c5702cd8ea5d6fdf6ec766265d33ce3ee037eaaf23b69e033"
+    },
+    {
+      "path": "database.rules.json",
+      "bytes": 23710,
+      "sha256": "61cf4b925e8c035bf8e7138e34a94dce6a380211aaaaee3bc727be9c7767ae9e"
+    },
+    {
+      "path": "firebase.json",
+      "bytes": 1834,
+      "sha256": "6d73257562f5d29a2d8b4b57fc875a1d4df960c97ae083dd656ea1e77d61684b"
+    },
+    {
+      "path": "firestore.indexes.json",
+      "bytes": 44,
+      "sha256": "6742255415c36daf631b52f233039190af819205cc41fa58d07dd7d9e180c2b9"
+    },
+    {
+      "path": "firestore.rules",
+      "bytes": 1926,
+      "sha256": "1b0ddca848985cecd4669bdbb238ebd6c603898db102a16e9b66a558b6692a44"
+    },
+    {
+      "path": "operations/.github/workflows/analytics-retention.yml",
+      "bytes": 1332,
+      "sha256": "00bf4f86f58df211f8b15adb074381ef6d9be9d0bdaaf1f85db99ab63113cefb"
+    },
+    {
+      "path": "operations/docs/COURSE-ADDING-GUIDE.md",
+      "bytes": 3761,
+      "sha256": "e16d3e1ee756e62e015150a5668de91a9ae2f6e2a71de9aa16e2fab61f16efc7"
+    },
+    {
+      "path": "operations/docs/RELEASE-GATE.md",
+      "bytes": 5352,
+      "sha256": "3d9c269ebfd1b7b8ff7628249e7d44c9944c573b3f5fed976232f141d11855ba"
+    },
+    {
+      "path": "operations/docs/retention/run.mjs",
+      "bytes": 5359,
+      "sha256": "3151dffe2a0a2d45fe37c5241e34e45ef89bdbb45d6c9d6aa80442f2d1677f2f"
+    },
+    {
+      "path": "operations/docs/sync-course-rules.mjs",
+      "bytes": 2891,
+      "sha256": "9301f749d1d968b8680e75625cb2b8a6c49da44fcb7cdc083f98479a024f6af1"
+    },
+    {
+      "path": "public/404.html",
+      "bytes": 1738,
+      "sha256": "7124459d588a152e4d7edda8cecd06255df66e1d4ade5ffb5b5ecd5b6451cf3a"
+    },
+    {
+      "path": "public/admin-courses.js",
+      "bytes": 10704,
+      "sha256": "16fc2c2320552923661f0e3ac9fa03b4ceb27ba9768a9fc2a38dd56ec3dd79a0"
+    },
+    {
+      "path": "public/admin-learning.js",
+      "bytes": 30474,
+      "sha256": "d0c1469d0a60f400111543bb654973188c8a53492ef01931fb89fa9eaeb2f527"
+    },
+    {
+      "path": "public/admin-login-chart.js",
+      "bytes": 28001,
+      "sha256": "c1ea85a978e07c7747b3fdce1676a1e0088e76668b4706509c444afdf184b95e"
+    },
+    {
+      "path": "public/admin.html",
+      "bytes": 82179,
+      "sha256": "4bbcd44b4f9ebfa76dfbfd4e7e599664518f717a78553c7a30e2073ecc23e689"
+    },
+    {
+      "path": "public/admin.js",
+      "bytes": 63977,
+      "sha256": "44862fc2cff21d775e39983abecc5367b6ad6224c457f0f64b1aa9c9665f4180"
+    },
+    {
+      "path": "public/android-chrome-192x192 (2).png",
+      "bytes": 41535,
+      "sha256": "403a15f3d2ccd8df99afa50ab71f9107cde814d4bc92652f84c3aa97714f3e72"
+    },
+    {
+      "path": "public/android-chrome-192x192.png",
+      "bytes": 41535,
+      "sha256": "403a15f3d2ccd8df99afa50ab71f9107cde814d4bc92652f84c3aa97714f3e72"
+    },
+    {
+      "path": "public/android-chrome-512x512.png",
+      "bytes": 171605,
+      "sha256": "15e71879b5c9aea2e4be20843e37e6b5e0ff174a1a46bc0e4322b12d4a127b12"
+    },
+    {
+      "path": "public/apple-touch-icon.png",
+      "bytes": 36824,
+      "sha256": "b2a166b0033c5cec2c9e45ef15223adef941469bff9b2ef6c75c8902ce553ec0"
+    },
+    {
+      "path": "public/auth.js",
+      "bytes": 23460,
+      "sha256": "545298b8c714a6250711f92d3fdde49f08f3c6cc1044b984ff576a082103de05"
+    },
+    {
+      "path": "public/CNAME",
+      "bytes": 22,
+      "sha256": "a3bb9cdf0f6812d73f3a15dcb5db9aa55e2f3d69301cb76751041e4487a72849"
+    },
+    {
+      "path": "public/course-catalog.js",
+      "bytes": 1184,
+      "sha256": "1847d90c7c20c474fa5752c9f483143d46e8f3b43ca965638a535fb65ecb9607"
+    },
+    {
+      "path": "public/course-settings.js",
+      "bytes": 3484,
+      "sha256": "91395bc18a224bf13ad4875d25dd4bc2a70220c975a97dc09f7447b344e046b6"
+    },
+    {
+      "path": "public/daily-account-metrics.js",
+      "bytes": 4356,
+      "sha256": "b0b079714255e975883b5871ad2622190a8a579b63037cbdb67efc7dd5e21064"
+    },
+    {
+      "path": "public/edu-header.js",
+      "bytes": 16317,
+      "sha256": "fb7de33a33155e1261dcbca3dea474ff4d6de5104085854b2899791f13d46e63"
+    },
+    {
+      "path": "public/edu-study.js",
+      "bytes": 4544,
+      "sha256": "3db0b9482f55e10eb2d310dd0f493e0915ebd116dc1fa1aecb3175f173aafe80"
+    },
+    {
+      "path": "public/favicon-16x16.png",
+      "bytes": 632,
+      "sha256": "6be647ab9b9399c40bbe7e6746845a601a9c278c6e862d3eac51666c81ba9929"
+    },
+    {
+      "path": "public/favicon-32x32.png",
+      "bytes": 1945,
+      "sha256": "633dc3732348cfce1a0f259786c4adcb152ee4e18d8be49b70ed6cb954f0b5aa"
+    },
+    {
+      "path": "public/favicon.ico",
+      "bytes": 15406,
+      "sha256": "843cceb25419dfe571e7b4a9e4cbec491fb9ba60ce3061174a1906dac963f83b"
+    },
+    {
+      "path": "public/feedback-widget.js",
+      "bytes": 29558,
+      "sha256": "bb736b2b5407849aec67124dfb16f4842433ca9786553b256a938609497f1c48"
+    },
+    {
+      "path": "public/index.html",
+      "bytes": 36986,
+      "sha256": "6694492f377c5f4cadae000a811b3314bf244ee03d4c639665fcfe58a163d2e5"
+    },
+    {
+      "path": "public/KE_TOAN_TAI_CHINH.html",
+      "bytes": 185654,
+      "sha256": "ab1556c7373ddd46d27999f50e6fa5511d50cacbf9e5cf267a8e2cffa61fd092"
+    },
+    {
+      "path": "public/KINH_TE_QUOC_TE.html",
+      "bytes": 162795,
+      "sha256": "cee359e7d06b6e8abf2d80ad6eec6ddde3bc68063e02441052dabcb3e0ac7543"
+    },
+    {
+      "path": "public/KinhTeChinhTriMacLeNin.html",
+      "bytes": 51688,
+      "sha256": "1b24715448c79d42cd661d19ba484a315a9cd3bd9266fd4c31ef5e221f385ed1"
+    },
+    {
+      "path": "public/KTQT-LuyenDe.html",
+      "bytes": 66029,
+      "sha256": "39da992a587a7db793b5637c81281219d13cf03c0ee1b078fa88081a43c78d43"
+    },
+    {
+      "path": "public/learning-tracker.js",
+      "bytes": 10042,
+      "sha256": "da2148aab86ab9374f913a98ba1de978e13d2013ba5ffe0f6b44cde3e2a8c511"
+    },
+    {
+      "path": "public/LTMQT-LuyenDe.html",
+      "bytes": 71813,
+      "sha256": "904cf8d16b953b68ccdf784d30a07277d7d55a2659b863083ea17ff074cf4a49"
+    },
+    {
+      "path": "public/LUAT_THUONG_MAI_QUOC_TE.html",
+      "bytes": 178162,
+      "sha256": "f7a80821b4e9ed08883d0a0615001cae2b62a59eb0b737979c7ebef85d6e91e7"
+    },
+    {
+      "path": "public/NGUYEN_LY_KE_TOAN.html",
+      "bytes": 180174,
+      "sha256": "29f60c3ff5709cc91751064b021ba9ece819fe0cfb441b4647145bec5362f39c"
+    },
+    {
+      "path": "public/NGUYEN_LY_THI_TRUONG_TAI_CHINH.html",
+      "bytes": 174280,
+      "sha256": "8c85e47e26c826d7026ac5c5f9b173ce2af6a995fd035f1142f21562b26704e9"
+    },
+    {
+      "path": "public/NguyenLyKeToan-LuyenDe.html",
+      "bytes": 73453,
+      "sha256": "3b61bc0518792b88ba7ccbce25fa9c7e1c9285659fb04d6e60b26675f7daff1d"
+    },
+    {
+      "path": "public/NhapMonLuatHoc-LuyenDe.html",
+      "bytes": 65562,
+      "sha256": "aa18d467a31a0fc164be21be2202115cf9c6b01c8b804e1b68b6465dcb7b6164"
+    },
+    {
+      "path": "public/NhapMonLuatHoc.html",
+      "bytes": 88420,
+      "sha256": "7067a892dbb564f957bd91983ad0bde34437db4f844dee4304392d39be768189"
+    },
+    {
+      "path": "public/NLTTTC-LuyenDe.html",
+      "bytes": 71765,
+      "sha256": "0ce08e32e4b8508256f78e10d4764fcf5171a131c45b1c50e7d5195ebc9ca949"
+    },
+    {
+      "path": "public/PHAT_TRIEN_BEN_VUNG.html",
+      "bytes": 172981,
+      "sha256": "4d24eb96c7e54200581a0441fb8bd9deacf7c536bd24c48baf795b67388a105a"
+    },
+    {
+      "path": "public/popup-notification.js",
+      "bytes": 14348,
+      "sha256": "7d75f46d2e82b4e0cdcc2daefce7bc82113839fe2cbb1716180df392f04f3d02"
+    },
+    {
+      "path": "public/practice-auth.js",
+      "bytes": 7068,
+      "sha256": "54efd4a9d5e2f965f65bb51111807b51a4dc8918ca439742c65c24e42f5b5fc8"
+    },
+    {
+      "path": "public/privacy.html",
+      "bytes": 5595,
+      "sha256": "48879d401d93516554ca9d5e58abf0d547a12c7082e6a54ba740ef59c72c8c6d"
+    },
+    {
+      "path": "public/quiz-draft.js",
+      "bytes": 25925,
+      "sha256": "837a38d14c3da991d14a5ae7b7338a3d27008ce90749c19bd5d8c48714c6c4f9"
+    },
+    {
+      "path": "public/reading.css",
+      "bytes": 30975,
+      "sha256": "79dca2a99d9d15e8303320291d4036b7e187a7653984cda0f98dab6b62663710"
+    },
+    {
+      "path": "public/reading.js",
+      "bytes": 12378,
+      "sha256": "4f77f04953681d54e668d57a8e972ad4746588f9106a7075c1c5913461cefa59"
+    },
+    {
+      "path": "public/robots.txt",
+      "bytes": 76,
+      "sha256": "731efb3710dcd58dde923ebcfd5d98a6a041175285b50392cde3fa3b8765e147"
+    },
+    {
+      "path": "public/SANG_TAO_KHOI_NGHIEP.html",
+      "bytes": 241836,
+      "sha256": "a888bbd5c8ad3e1950c559fd3043fd2e7fbf39ed06cb8406eb3ed948a040d16d"
+    },
+    {
+      "path": "public/session-timeout.js",
+      "bytes": 8858,
+      "sha256": "98ab61d8cc9c98695d963c6316b1bcf0732d03c02af3874bc100b2b1a761e38a"
+    },
+    {
+      "path": "public/shared.css",
+      "bytes": 10379,
+      "sha256": "37512bdaf25c621b42d22cee1bc55b83c5258c7d72bbc6ffa7f0d0efe11c8444"
+    },
+    {
+      "path": "public/site.webmanifest",
+      "bytes": 263,
+      "sha256": "7a9e07ce1f7386689917602ddc5a75750ad842e605ff764f67173529c181bf04"
+    },
+    {
+      "path": "public/sitemap.xml",
+      "bytes": 2015,
+      "sha256": "34d52d793f9fa1a657392ca88c37502ab1ae69062d9e88845989c2a9aebd9eb2"
+    },
+    {
+      "path": "public/TAI_CHINH_CA_NHAN.html",
+      "bytes": 247553,
+      "sha256": "550ceb411df8c9f0009507eeab8856f53aae1180751ca3b82f2c179e3b4417cf"
+    },
+    {
+      "path": "public/TAM_LY_UNG_DUNG.html",
+      "bytes": 135102,
+      "sha256": "fb17aa42dbecef94278d1f6722e5384bb583cc924f40052f1ef98794dfa0f4a7"
+    },
+    {
+      "path": "public/TCCN-LuyenDe.html",
+      "bytes": 198381,
+      "sha256": "cc099ef6b45ba25b0b3593b45f7e9b34195adafaf1659aa81330c0fb26bd901a"
+    },
+    {
+      "path": "public/VAN_HOA_VA_DAO_DUC_TRONG_KINH_DOANH_QUOC_TE.html",
+      "bytes": 139212,
+      "sha256": "70df757cececa0a62753f22bbc6e0bb1568e36f16418b00750892e62468cab9f"
+    }
+  ]
+}

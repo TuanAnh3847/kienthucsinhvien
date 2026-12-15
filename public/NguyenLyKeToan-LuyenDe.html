@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Luyện đề Nguyên lý Kế toán - Edu Connect</title>
+<meta name="description" content="Trang luyện đề Nguyên lý Kế toán: luyện theo chương, trắc nghiệm và đề tự luận có đáp án bằng tiếng Anh.">
+<meta name="keywords" content="nguyên lý kế toán, luyện đề kế toán, bài tập kế toán, trắc nghiệm kế toán, edu connect">
+<meta name="author" content="Nguyễn Đình Tuấn Anh - Edu Connect">
+<meta property="og:title" content="Luyện đề Nguyên lý Kế toán - Edu Connect">
+<meta property="og:description" content="Kho luyện đề theo chương, trắc nghiệm và bài tập tự luận kế toán có lời giải chi tiết.">
+<meta property="og:image" content="https://kienthucsinhvien.id.vn/android-chrome-512x512.png">
+<meta property="og:url" content="https://kienthucsinhvien.id.vn/NguyenLyKeToan-LuyenDe">
+<meta property="og:type" content="article">
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="/practice-auth.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script defer src="/quiz-draft.js"></script>
+<script defer src="auth.js"></script>
+<style>
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #f5f5f4; }
+::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #a8a29e; }
+.glass-panel { background: rgba(255,255,255,0.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.tab-active { border-bottom: 4px solid #0d9488; color: #0d9488; font-weight: 800; }
+@keyframes fadeIn { from { opacity:0; transform: translateY(14px); } to { opacity:1; transform: translateY(0); } }
+.animate-fade-in { animation: fadeIn .45s ease-out forwards; }
+.modal-overlay { background-color: rgba(28,25,23,.75); backdrop-filter: blur(4px); }
+.exercise-card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.exercise-card:hover { transform: translateY(-3px); box-shadow: 0 18px 35px -24px rgba(13,148,136,.55); border-color: #5eead4; }
+.option-card { transition: all .15s ease; }
+.option-card:hover { border-color: #14b8a6; background: #f0fdfa; }
+.option-selected { border-color: #0d9488 !important; background: #ccfbf1 !important; color: #115e59; }
+.option-correct { border-color: #22c55e !important; background: #dcfce7 !important; color: #166534; }
+.option-wrong { border-color: #f43f5e !important; background: #ffe4e6 !important; color: #9f1239; }
+.pill { border: 1px solid #ccfbf1; background: #f0fdfa; color: #0f766e; }
+    #practice-content #submit-quiz,
+    #practice-content button:has(+ #submit-quiz) {
+      border-radius:9px;
+      transition:background-color 150ms;
+    }
+    #practice-content #submit-quiz:hover:not(:disabled) { background-color:#115e59; }
+    @media (prefers-reduced-motion: reduce) {
+      #practice-content #submit-quiz,
+      #practice-content button:has(+ #submit-quiz) { transition:none; }
+    }
+    #practice-content .quiz-question-number {
+        background: #EAF4FF;
+        color: #315D7D;
+        border: 1px solid #D3E5F8;
+        font-weight: 500;
+    }
+</style>
+    <link rel="stylesheet" href="/shared.css">
+<link rel="stylesheet" href="/reading.css">
+<script defer src="/reading.js"></script>
+</head>
+<body class="edu-practice-page bg-stone-50 text-slate-800 font-sans antialiased leading-relaxed">
+
+<nav class="sticky top-0 z-50 glass-panel border-b border-stone-200 shadow-sm">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="site-header-row flex justify-between items-center h-16">
+      <a href="/" class="flex items-center gap-1.5 hover:opacity-80 transition-opacity cursor-pointer group whitespace-nowrap min-w-0">
+        <img src="/android-chrome-192x192.png" alt="Edu Connect" class="h-8 w-8 sm:h-10 sm:w-10 object-contain rounded-full shadow-sm border border-stone-200 group-hover:scale-105 transition-transform shrink-0">
+        <div class="flex flex-col justify-center min-w-0">
+          <h1 class="font-extrabold text-base sm:text-xl text-slate-900 tracking-tight leading-none">EDU CONNECT</h1>
+          <div class="max-w-[180px] sm:max-w-[260px] overflow-hidden" style="-webkit-mask-image:linear-gradient(to right,black calc(100% - 25px),transparent 100%);mask-image:linear-gradient(to right,black calc(100% - 25px),transparent 100%);">
+            <p class="text-[10px] sm:text-xs text-teal-700 font-bold uppercase tracking-wider mt-1">📝 Luyện đề Nguyên Lý Kế Toán</p>
+          </div>
+        </div>
+      </a>
+
+      <div class="flex items-center shrink-0">
+        <div class="flex px-2 sm:px-3 py-1 bg-green-50 text-green-600 rounded-full text-xs sm:text-sm font-bold border border-green-200 items-center mr-2 sm:mr-4">
+          <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-green-500 rounded-full mr-1.5 sm:mr-2 animate-pulse"></span>
+          <span id="online-count" class="mr-1">...</span><span class="hidden sm:inline">online</span>
+        </div>
+        <div class="border-l border-stone-300 pl-3 sm:pl-4">
+          <button id="nav-login-btn" onclick="requestLogin()" class="hidden text-sm font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 px-3 py-1.5 rounded-lg border border-teal-200 transition-colors">Đăng nhập</button>
+          <div id="nav-user-profile" role="button" tabindex="0" aria-label="Đăng xuất" class="hidden flex items-center gap-2 cursor-pointer group" onclick="logoutReal()" title="Đăng xuất">
+            <img id="user-avatar" src="/android-chrome-192x192.png" alt="Avatar" class="w-8 h-8 rounded-full shadow-sm border border-teal-200 object-cover">
+            <span id="user-name" class="text-sm font-bold text-slate-800 hidden sm:block whitespace-nowrap">Sinh viên</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="chapter-nav" id="nav-menu">
+        <button onclick="switchMainTab('overview')" class="nav-btn tab-active px-3 py-2 text-sm font-bold transition-colors hover:text-teal-600">Tổng quan</button>
+        <button onclick="switchMainTab('chapter')" class="nav-btn px-3 py-2 text-sm font-bold text-stone-500 transition-colors hover:text-teal-600">Theo chương</button>
+        <button onclick="switchMainTab('quiz')" class="nav-btn px-3 py-2 text-sm font-bold text-stone-500 transition-colors hover:text-teal-600">Trắc nghiệm</button>
+        <button onclick="switchMainTab('exam')" class="nav-btn px-3 py-2 text-sm font-bold text-stone-500 transition-colors hover:text-teal-600">Luyện đề</button>
+      </div>
+<div class="chapter-select-row relative">
+      <select id="mobile-nav" aria-label="Chọn chương" onchange="switchMainTab(this.value)" class="w-full bg-stone-100 border border-stone-200 text-sm font-bold text-teal-800 rounded-md py-2 px-3 focus:ring-teal-500 focus:outline-none appearance-none">
+        <option value="overview">Tổng quan</option><option value="chapter">Luyện theo chương</option><option value="quiz">Luyện trắc nghiệm</option><option value="exam">Luyện đề</option>
+      </select>
+    </div>
+  </div>
+</nav>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in">
+  <section id="overview" class="tab-content block">
+    <div class="relative overflow-hidden rounded-3xl border border-teal-100 bg-white shadow-sm p-6 md:p-10 mb-8">
+      <div class="absolute right-0 top-0 h-44 w-44 bg-teal-100 rounded-full blur-3xl opacity-80"></div>
+      <div class="absolute left-10 bottom-0 h-32 w-32 bg-blue-100 rounded-full blur-3xl opacity-70"></div>
+      <div class="relative z-10 grid lg:grid-cols-[1.4fr_.8fr] gap-8 items-center">
+        <div>
+          <span class="inline-flex items-center pill px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider mb-4">📊 Accounting Practice Hub</span>
+          <h2 class="text-3xl md:text-5xl font-extrabold text-slate-900 tracking-tight mb-4">Kho luyện đề Nguyên Lý Kế Toán</h2>
+          <p class="text-lg text-stone-600 max-w-2xl mb-6">Ôn theo chương, thử bài trắc nghiệm và tự đối chiếu lời giải. Câu hỏi bằng tiếng Anh, hướng dẫn thao tác bằng tiếng Việt.</p>
+          <div class="flex flex-wrap gap-3">
+            <button onclick="switchMainTab('chapter')" class="bg-teal-600 hover:bg-teal-700 text-white font-black px-5 py-3 rounded-xl shadow-sm transition-transform active:scale-[.98]">Bắt đầu luyện theo chương</button>
+            <button onclick="switchMainTab('exam')" class="bg-white hover:bg-stone-50 text-teal-800 font-black px-5 py-3 rounded-xl border border-teal-200 shadow-sm transition-transform active:scale-[.98]">Vào khu luyện đề</button>
+          </div>
+        </div>
+        <div class="bg-stone-900 text-white rounded-2xl p-6 shadow-xl">
+          <p class="text-xs uppercase tracking-widest text-teal-300 font-black mb-4">Bài luyện hiện có</p>
+          <div class="grid grid-cols-2 gap-3" id="overview-stats"></div>
+          <div class="mt-5 rounded-xl bg-white/10 p-4 border border-white/10">
+            <p class="text-sm text-stone-200">Chọn bài → Làm bài → Nộp bài → Xem kết quả và giải thích → Làm lại để tự kiểm tra.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-5 mb-8">
+      <div class="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm"><div class="text-3xl mb-3">📚</div><h3 class="font-black text-lg text-slate-900 mb-2">Luyện theo chương</h3><p class="text-sm text-stone-600">Tách riêng Chapter 1, 2, 3 trước để học đúng nền tảng: đối tượng kế toán, BCTC, định khoản.</p></div>
+      <div class="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm"><div class="text-3xl mb-3">✅</div><h3 class="font-black text-lg text-slate-900 mb-2">Luyện trắc nghiệm</h3><p class="text-sm text-stone-600">Chọn đáp án, nộp bài, xem đúng/sai và giải thích ngay trên trang.</p></div>
+      <div class="bg-white rounded-2xl p-6 border border-stone-200 shadow-sm"><div class="text-3xl mb-3">🧾</div><h3 class="font-black text-lg text-slate-900 mb-2">Luyện đề tự luận</h3><p class="text-sm text-stone-600">Có các đề full-cycle: Statement of Financial Position, journal entries, ending balances.</p></div>
+    </div>
+  </section>
+
+  <section id="chapter" class="tab-content hidden">
+    <div class="mb-8"><h2 class="text-2xl font-bold text-teal-800 border-l-4 border-teal-600 pl-3 mb-2">Luyện theo chương</h2><p class="text-stone-600 bg-teal-50 p-4 rounded-lg">Chọn bài theo chương để kiểm tra nền tảng trước khi vào đề tổng hợp.</p></div>
+    <div id="chapter-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+  </section>
+
+  <section id="quiz" class="tab-content hidden">
+    <div class="mb-8"><h2 class="text-2xl font-bold text-teal-800 border-l-4 border-teal-600 pl-3 mb-2">Luyện trắc nghiệm</h2><p class="text-stone-600 bg-teal-50 p-4 rounded-lg">Các bộ câu hỏi tiếng Anh, có giải thích ngắn sau khi nộp bài.</p></div>
+    <div id="quiz-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+  </section>
+
+  <section id="exam" class="tab-content hidden">
+    <div class="mb-8"><h2 class="text-2xl font-bold text-teal-800 border-l-4 border-teal-600 pl-3 mb-2">Luyện đề</h2><p class="text-stone-600 bg-teal-50 p-4 rounded-lg">Đề tự luận dạng dài, bám theo form bài kế toán mẫu: tính số dư, định khoản, lập Statement of Financial Position.</p></div>
+    <div id="exam-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+  </section>
+
+<p class="practice-theory-link"><a href="/NLKT">← Lý thuyết Nguyên lý kế toán</a></p>
+  <section id="practice-panel" class="hidden mt-10 animate-fade-in">
+    <div class="flex items-center justify-between gap-4 mb-4">
+      <button onclick="closePracticePanel()" class="bg-white hover:bg-stone-50 text-stone-700 font-bold px-4 py-2 rounded-xl border border-stone-200 shadow-sm">← Quay lại danh sách</button>
+      <span id="practice-badge" class="pill text-xs font-black px-3 py-1 rounded-full"></span>
+    </div>
+    <div id="practice-content"></div>
+  </section>
+</main>
+
+<footer class="border-t border-stone-200 bg-white mt-12">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-sm text-stone-500 flex flex-col md:flex-row justify-between gap-3">
+    <p><strong class="text-teal-700">Edu Connect</strong> · Luyện đề Nguyên Lý Kế Toán</p>
+    <p><a href="/NLKT" class="font-bold text-teal-700 underline">← Về lý thuyết Nguyên lý kế toán</a></p>
+  </div>
+</footer>
+
+<script>
+const LOCAL_SETS = [{"id":"ch1-objects-equation","title":"Chapter 1 Drill: Accounting Objects & Equation","category":"chapter","mode":"mcq","chapter":"Chapter 1","difficulty":"Easy","duration":16,"description":"Identify assets, liabilities, equity and apply the accounting equation.","badge":"Luyện theo chương","order":1,"questions":[{"id":"c1q1","question":"Which formula represents the basic accounting equation?","options":["Assets = Liabilities + Equity","Assets = Revenue - Expenses","Equity = Assets + Liabilities","Liabilities = Assets + Equity"],"answer":0,"explanation":"The balance sheet is built on Assets = Liabilities + Equity."},{"id":"c1q2","question":"Cash on hand should be classified as:","options":["Liability","Equity","Asset","Expense"],"answer":2,"explanation":"Cash is a resource controlled by the business, so it is an asset."},{"id":"c1q3","question":"Accounts payable is classified as:","options":["Asset","Liability","Revenue","Owner’s equity"],"answer":1,"explanation":"Accounts payable is an obligation to pay suppliers in the future."},{"id":"c1q4","question":"Owner’s contributed capital is classified as:","options":["Asset","Liability","Equity","Expense"],"answer":2,"explanation":"Capital contributed by the owner increases owner’s equity."},{"id":"c1q5","question":"Unearned revenue is usually classified as:","options":["Asset","Liability","Revenue immediately","Expense"],"answer":1,"explanation":"Cash is received before goods/services are provided, so the company has an obligation."},{"id":"c1q6","question":"Accumulated depreciation of tangible fixed assets is:","options":["A contra-asset account","A liability account","A revenue account","An owner’s capital account"],"answer":0,"explanation":"Accumulated depreciation reduces the carrying amount of fixed assets."},{"id":"c1q7","question":"If total assets are $936,000 and total liabilities are $228,000, total equity is:","options":["$708,000","$1,164,000","$664,000","$528,000"],"answer":0,"explanation":"Equity = Assets - Liabilities = 936,000 - 228,000 = 708,000."},{"id":"c1q8","question":"If total equity is $708,000 and owner’s contributed capital is $180,000, retained earnings are:","options":["$180,000","$528,000","$888,000","$228,000"],"answer":1,"explanation":"Retained earnings = Total equity - Owner’s contributed capital = 708,000 - 180,000 = 528,000."}]},{"id":"ch2-financial-statements","title":"Chapter 2 Drill: Financial Statements","category":"chapter","mode":"mcq","chapter":"Chapter 2","difficulty":"Easy","duration":16,"description":"Practice the purpose and effects of financial statements.","badge":"Luyện theo chương","order":2,"questions":[{"id":"c2q1","question":"The Statement of Financial Position reports:","options":["Financial position at a specific date","Profit for a period only","Cash receipts only","Only owner’s capital"],"answer":0,"explanation":"A statement of financial position is prepared at a point in time."},{"id":"c2q2","question":"The Income Statement mainly reports:","options":["Assets and liabilities","Revenue, expenses and profit or loss","Only cash inflows","Only inventory"],"answer":1,"explanation":"The income statement measures performance over a period."},{"id":"c2q3","question":"A customer pays an old debt by bank transfer. What is the main effect?","options":["Asset increases and liability increases","One asset increases and another asset decreases","Equity increases","Liability decreases and equity increases"],"answer":1,"explanation":"Bank deposit increases while accounts receivable decreases. Total assets remain unchanged."},{"id":"c2q4","question":"The company pays suppliers by bank transfer. What is the main effect?","options":["Assets and liabilities both decrease","Assets and equity both increase","Only liabilities increase","Only revenue increases"],"answer":0,"explanation":"Bank deposit decreases and accounts payable decreases."},{"id":"c2q5","question":"Purchasing office equipment partly on credit usually causes:","options":["Assets decrease only","Assets increase and liabilities may increase","Revenue increases","Equity decreases immediately"],"answer":1,"explanation":"Office equipment increases. The unpaid portion increases accounts payable."},{"id":"c2q6","question":"Selling goods for cash requires recording:","options":["Only revenue","Only cost of goods sold","Revenue and cost of goods sold","Only accounts payable"],"answer":2,"explanation":"A sale of inventory normally has two effects: revenue and removal of inventory cost."},{"id":"c2q7","question":"Depreciation expense normally:","options":["Increases assets","Reduces profit and increases accumulated depreciation","Increases owner’s capital","Reduces liabilities only"],"answer":1,"explanation":"Depreciation records expense and accumulated depreciation."},{"id":"c2q8","question":"If assets increase by $10,000 and liabilities increase by $10,000, the accounting equation is:","options":["Still balanced","Always incorrect","Missing equity","Impossible"],"answer":0,"explanation":"Both sides increase by the same amount, so the equation remains balanced."}]},{"id":"ch3-double-entry","title":"Chapter 3 Drill: Accounts & Double Entry","category":"chapter","mode":"mcq","chapter":"Chapter 3","difficulty":"Medium","duration":20,"description":"Journalize common transactions using debit and credit logic.","badge":"Luyện theo chương","order":3,"questions":[{"id":"c3q1","question":"Purchased raw materials on credit for $30,000. The correct entry is:","options":["Dr Raw materials 30,000; Cr Accounts payable 30,000","Dr Accounts payable 30,000; Cr Raw materials 30,000","Dr Cash 30,000; Cr Revenue 30,000","Dr Expense 30,000; Cr Raw materials 30,000"],"answer":0,"explanation":"Raw materials increase by debit, unpaid supplier liability increases by credit."},{"id":"c3q2","question":"Paid salaries payable in cash. The correct entry is:","options":["Dr Salaries expense; Cr Cash","Dr Salaries payable; Cr Cash","Dr Cash; Cr Salaries payable","Dr Owner capital; Cr Cash"],"answer":1,"explanation":"This pays an existing liability, so debit salaries payable and credit cash."},{"id":"c3q3","question":"Received cash in advance from customers for future sales. The correct entry is:","options":["Dr Cash; Cr Unearned revenue","Dr Unearned revenue; Cr Cash","Dr Cash; Cr Sales revenue","Dr Accounts receivable; Cr Sales revenue"],"answer":0,"explanation":"Before goods/services are delivered, the company records a liability."},{"id":"c3q4","question":"Recognized service revenue by receiving cash at bank. The correct entry is:","options":["Dr Bank deposit; Cr Service revenue","Dr Service revenue; Cr Bank deposit","Dr Cash; Cr Unearned revenue","Dr Accounts payable; Cr Bank deposit"],"answer":0,"explanation":"Bank deposit increases and revenue increases."},{"id":"c3q5","question":"Owner contributed additional capital by bank transfer. The correct entry is:","options":["Dr Bank deposit; Cr Owner’s contributed capital","Dr Owner’s capital; Cr Bank deposit","Dr Cash; Cr Revenue","Dr Accounts receivable; Cr Owner’s capital"],"answer":0,"explanation":"An owner contribution increases assets and equity."},{"id":"c3q6","question":"Sold finished goods for cash and recorded cost of goods sold. How many entries are normally required?","options":["One entry only","Two entries","No entry until year-end","Three entries always"],"answer":1,"explanation":"One entry records revenue/cash; another records COGS and reduces inventory."},{"id":"c3q7","question":"Advanced money to an employee by bank transfer. The correct entry is:","options":["Dr Employee advances; Cr Bank deposit","Dr Salary expense; Cr Bank deposit","Dr Bank deposit; Cr Employee advances","Dr Accounts payable; Cr Bank deposit"],"answer":0,"explanation":"An advance is a receivable/temporary asset until settled."},{"id":"c3q8","question":"The employee settled a $2,000 advance with $1,500 expense documents and returned $500 cash. The correct combined entry is:","options":["Dr Office expense 1,500; Dr Cash 500; Cr Employee advances 2,000","Dr Cash 2,000; Cr Office expense 2,000","Dr Employee advances 2,000; Cr Cash 2,000","Dr Office expense 2,000; Cr Cash 2,000"],"answer":0,"explanation":"The advance is cleared; part becomes expense and the remainder returns to cash."},{"id":"c3q9","question":"Repaid a bank loan by bank transfer. The correct entry is:","options":["Dr Borrowing and finance lease liabilities; Cr Bank deposit","Dr Bank deposit; Cr Borrowing and finance lease liabilities","Dr Interest expense; Cr Bank deposit","Dr Accounts payable; Cr Cash"],"answer":0,"explanation":"Loan liability decreases by debit, bank decreases by credit."},{"id":"c3q10","question":"Recorded depreciation expense for the month. The correct entry is:","options":["Dr Depreciation expense; Cr Accumulated depreciation","Dr Accumulated depreciation; Cr Depreciation expense","Dr Cash; Cr Accumulated depreciation","Dr Equipment; Cr Cash"],"answer":0,"explanation":"Depreciation expense is debited and accumulated depreciation is credited."}]},{"id":"quiz-mixed-core-15","title":"Mixed Quiz: Core Accounting MCQ","category":"quiz","mode":"mcq","chapter":"Mixed","difficulty":"Medium","duration":30,"description":"A compact multiple-choice test covering Chapters 1–3.","badge":"Trắc nghiệm","order":4,"questions":[{"id":"mq1","question":"Which account normally has a debit balance?","options":["Accounts payable","Bank deposit","Unearned revenue","Owner’s capital"],"answer":1,"explanation":"Assets such as bank deposit normally have debit balances."},{"id":"mq2","question":"Which account normally has a credit balance?","options":["Cash on hand","Accounts receivable","Accounts payable","Tools and supplies"],"answer":2,"explanation":"Liability accounts such as accounts payable normally have credit balances."},{"id":"mq3","question":"When merchandise inventory is sold, its cost should be transferred to:","options":["Sales revenue","Cost of goods sold","Owner’s capital","Unearned revenue"],"answer":1,"explanation":"The inventory cost becomes cost of goods sold when goods are sold."},{"id":"mq4","question":"A business purchased tools and supplies for cash. The effect is:","options":["One asset increases and another asset decreases","Liability increases","Revenue increases","Equity increases"],"answer":0,"explanation":"Tools and supplies increase; cash decreases."},{"id":"mq5","question":"Taxes payable paid by bank transfer will:","options":["Decrease bank deposit and decrease taxes payable","Increase bank deposit and decrease taxes payable","Increase revenue","Increase owner’s capital"],"answer":0,"explanation":"Both the asset and the liability decrease."},{"id":"mq6","question":"Short-term investments are usually classified as:","options":["Current assets","Non-current liabilities","Equity","Expenses"],"answer":0,"explanation":"They are generally current assets if expected to be realized within one operating cycle/year."},{"id":"mq7","question":"Buildings should normally be classified as:","options":["Inventory","Tangible fixed assets","Current liabilities","Revenue"],"answer":1,"explanation":"Buildings are long-term tangible fixed assets."},{"id":"mq8","question":"Retained earnings are:","options":["Cash held by the owner","Accumulated profit kept in the business","A liability to suppliers","An expense account"],"answer":1,"explanation":"Retained earnings are cumulative profits not distributed to owners."},{"id":"mq9","question":"Advertising expense paid by bank transfer causes:","options":["Assets decrease and equity decreases","Assets increase and equity increases","Liabilities increase only","No effect on equity"],"answer":0,"explanation":"Expense decreases profit/retained earnings and bank deposit decreases."},{"id":"mq10","question":"If an asset account increases, it is usually recorded on the:","options":["Debit side","Credit side","Memo only","Neither side"],"answer":0,"explanation":"Asset increases are recorded with debits."},{"id":"mq11","question":"If a liability account increases, it is usually recorded on the:","options":["Debit side","Credit side","Asset side","Expense side"],"answer":1,"explanation":"Liability increases are recorded with credits."},{"id":"mq12","question":"If revenue is earned in cash, the business should:","options":["Debit cash/bank and credit revenue","Debit revenue and credit cash/bank","Debit expense and credit revenue","No entry is needed"],"answer":0,"explanation":"Cash/bank increases; revenue increases."},{"id":"mq13","question":"If the owner contributes additional capital by bank transfer, which statement is true?","options":["Assets and equity increase","Assets and liabilities decrease","Revenue and expenses increase","Only cash changes"],"answer":0,"explanation":"Owner contribution increases bank deposit and owner’s capital."},{"id":"mq14","question":"A company receives cash before providing services. Which account is credited?","options":["Service revenue","Unearned revenue","Accounts receivable","Office expense"],"answer":1,"explanation":"The company owes future service, so unearned revenue is credited."},{"id":"mq15","question":"The balance sheet remains balanced because every transaction affects:","options":["At least two accounts","Only one account","Only cash","Only profit"],"answer":0,"explanation":"Double-entry bookkeeping records equal debits and credits."}]},{"id":"exam-abc-company","title":"Practice Test 1: ABC Company Opening Position","category":"exam","mode":"problem","chapter":"Chapter 1–3","difficulty":"Hard","duration":45,"description":"Calculate opening assets, liabilities and equity, then prepare the Statement of Financial Position.","badge":"Luyện đề","order":5,"caseHtml":"\n<p><strong>ABC Company</strong> has the following balances as of December 31, 2023:</p>\n<div class='grid md:grid-cols-2 gap-3 text-sm'>\n<ul class='list-disc ml-5 space-y-1'><li>Bank deposit: $220,000</li><li>Cash on hand: $35,000</li><li>Accounts receivable: $32,000</li><li>Merchandise inventory: $85,000</li><li>Finished goods: $110,000</li><li>Raw materials: $28,000</li><li>Tools and supplies: $6,000</li><li>Short-term investments: $25,000</li><li>Long-term prepaid expenses: $10,000</li></ul>\n<ul class='list-disc ml-5 space-y-1'><li>Machinery and equipment: $260,000</li><li>Buildings: $180,000</li><li>Accumulated depreciation: $55,000</li><li>Accounts payable: $62,000</li><li>Borrowing and finance lease liabilities: $120,000</li><li>Salaries payable: $14,000</li><li>Taxes and other payables: $16,000</li><li>Unearned revenue: $9,000</li><li>Bonus and welfare fund: $7,000</li><li>Owner’s contributed capital: $180,000</li><li>Retained earnings: X</li></ul>\n</div>\n","requirements":["Calculate total assets as of December 31, 2023.","Calculate total liabilities as of December 31, 2023.","Calculate retained earnings as of December 31, 2023.","Prepare the Statement of Financial Position as of December 31, 2023."],"solutionHtml":"\n<div class='space-y-5'>\n<div><h4 class='font-black text-teal-800 mb-2'>A. Opening calculation</h4><ul class='list-disc ml-5 space-y-1'><li>Total assets = $936,000.</li><li>Total liabilities = $228,000.</li><li>Total equity = $936,000 - $228,000 = $708,000.</li><li>Retained earnings = $708,000 - $180,000 = <strong>$528,000</strong>.</li></ul></div>\n</div>"},{"id":"exam-mekong-trading","title":"Practice Test 2: Mekong Trading Company","category":"exam","mode":"problem","chapter":"Chapter 1–3","difficulty":"Hard","duration":40,"description":"A new full-cycle problem with payable, revenue, depreciation and inventory sale transactions.","badge":"Luyện đề","order":6,"caseHtml":"\n<p><strong>Mekong Trading Company</strong> has the following balances on December 31, 2024:</p>\n<div class='grid md:grid-cols-2 gap-3 text-sm'>\n<ul class='list-disc ml-5 space-y-1'><li>Bank deposit: $150,000</li><li>Cash on hand: $20,000</li><li>Accounts receivable: $45,000</li><li>Merchandise inventory: $60,000</li><li>Raw materials: $40,000</li><li>Tools and supplies: $8,000</li><li>Equipment: $200,000</li><li>Building: $300,000</li><li>Accumulated depreciation: $45,000</li></ul>\n<ul class='list-disc ml-5 space-y-1'><li>Accounts payable: $70,000</li><li>Bank loan: $100,000</li><li>Salaries payable: $12,000</li><li>Taxes payable: $8,000</li><li>Unearned revenue: $15,000</li><li>Owner’s contributed capital: $250,000</li><li>Retained earnings: X</li></ul>\n</div>\n<p class='mt-4'><strong>January transactions:</strong> collected $30,000 from customers by bank; paid suppliers $20,000 by bank; purchased machinery $80,000, paid $30,000 by bank and the rest unpaid; purchased merchandise inventory on credit $35,000; sold merchandise for bank deposit $90,000, cost $55,000; paid salaries payable $10,000 in cash; received customer advance $25,000 by bank; recognized service revenue from previous advance $12,000; paid rent expense $6,000 by bank; recorded depreciation expense $5,000; owner contributed $40,000 by bank; purchased tools for cash $3,000.</p>\n","requirements":["Calculate opening total assets, liabilities and retained earnings.","Journalize all January transactions.","Prepare ending Statement of Financial Position after January transactions."],"solutionHtml":"\n<div class='space-y-4'><div><h4 class='font-black text-teal-800 mb-2'>Opening result</h4><ul class='list-disc ml-5'><li>Total assets = $778,000.</li><li>Total liabilities = $205,000.</li><li>Total equity = $573,000.</li><li>Retained earnings = $573,000 - $250,000 = <strong>$323,000</strong>.</li></ul></div><div><h4 class='font-black text-teal-800 mb-2'>Ending result</h4><ul class='list-disc ml-5'><li>Bank deposit = $279,000; Cash = $7,000; Accounts receivable = $15,000.</li><li>Merchandise inventory = $40,000; Raw materials = $40,000; Tools = $11,000.</li><li>Equipment = $280,000; Building = $300,000; Accumulated depreciation = ($50,000).</li><li>Ending total assets = <strong>$922,000</strong>.</li><li>Ending liabilities = <strong>$273,000</strong>.</li><li>Owner’s capital = $290,000; Retained earnings = <strong>$359,000</strong>.</li><li>Total liabilities and equity = $273,000 + $290,000 + $359,000 = <strong>$922,000</strong>.</li></ul></div></div>\n"},{"id":"exam-lotus-manufacturing","title":"Practice Test 3: Lotus Manufacturing Company","category":"exam","mode":"problem","chapter":"Chapter 3 & 6","difficulty":"Hard","duration":45,"description":"Manufacturing-focused practice with raw materials, WIP, finished goods and cost of goods sold.","badge":"Luyện đề","order":7,"caseHtml":"\n<p><strong>Lotus Manufacturing Company</strong> has the following balances on December 31, 2024:</p>\n<div class='grid md:grid-cols-2 gap-3 text-sm'>\n<ul class='list-disc ml-5 space-y-1'><li>Bank deposit: $80,000</li><li>Cash on hand: $15,000</li><li>Accounts receivable: $25,000</li><li>Raw materials: $50,000</li><li>Work in process: $30,000</li><li>Finished goods: $70,000</li><li>Tools and supplies: $5,000</li><li>Equipment: $180,000</li><li>Accumulated depreciation: $36,000</li></ul>\n<ul class='list-disc ml-5 space-y-1'><li>Accounts payable: $48,000</li><li>Bank loan: $90,000</li><li>Taxes payable: $6,000</li><li>Owner’s contributed capital: $150,000</li><li>Retained earnings: X</li></ul>\n</div>\n<p class='mt-4'><strong>January transactions:</strong> purchased raw materials on credit $40,000; issued raw materials to production $60,000; paid factory wages by bank $25,000; recorded factory depreciation $8,000 and charged it to production; transferred completed goods from work in process to finished goods $75,000; sold finished goods on credit $120,000, cost $80,000; paid accounts payable $30,000 by bank; collected $40,000 from customers by bank; paid utilities expense $4,000 in cash; owner contributed $20,000 by bank; received $10,000 cash in advance from customers.</p>\n","requirements":["Calculate retained earnings at December 31, 2024.","Journalize manufacturing and selling transactions.","Prepare ending balances for raw materials, work in process and finished goods.","Prepare ending Statement of Financial Position."],"solutionHtml":"\n<div class='space-y-4'><div><h4 class='font-black text-teal-800 mb-2'>Opening result</h4><ul class='list-disc ml-5'><li>Total assets = $419,000.</li><li>Total liabilities = $144,000.</li><li>Total equity = $275,000.</li><li>Retained earnings = $275,000 - $150,000 = <strong>$125,000</strong>.</li></ul></div><div><h4 class='font-black text-teal-800 mb-2'>Inventory movement</h4><ul class='list-disc ml-5'><li>Raw materials ending = 50,000 + 40,000 - 60,000 = <strong>$30,000</strong>.</li><li>Work in process ending = 30,000 + 60,000 + 25,000 + 8,000 - 75,000 = <strong>$48,000</strong>.</li><li>Finished goods ending = 70,000 + 75,000 - 80,000 = <strong>$65,000</strong>.</li></ul></div><div><h4 class='font-black text-teal-800 mb-2'>Ending Statement of Financial Position</h4><ul class='list-disc ml-5'><li>Ending total assets = <strong>$495,000</strong>.</li><li>Ending liabilities = <strong>$164,000</strong>.</li><li>Owner’s capital = $170,000.</li><li>Ending retained earnings = $125,000 + 120,000 - 80,000 - 4,000 = <strong>$161,000</strong>.</li><li>Total liabilities and equity = $164,000 + $170,000 + $161,000 = <strong>$495,000</strong>.</li></ul></div></div>\n"},{"id":"exam-mini-final-mcq","title":"Mini Final Test: 20-Minute Accounting Check","category":"exam","mode":"mcq","chapter":"Mixed","difficulty":"Medium","duration":20,"description":"A timed-style MCQ set before doing the long practice tests.","badge":"Luyện đề","order":8,"questions":[{"id":"mq1","question":"Which account normally has a debit balance?","options":["Accounts payable","Bank deposit","Unearned revenue","Owner’s capital"],"answer":1,"explanation":"Assets such as bank deposit normally have debit balances."},{"id":"mq2","question":"Which account normally has a credit balance?","options":["Cash on hand","Accounts receivable","Accounts payable","Tools and supplies"],"answer":2,"explanation":"Liability accounts such as accounts payable normally have credit balances."},{"id":"mq3","question":"When merchandise inventory is sold, its cost should be transferred to:","options":["Sales revenue","Cost of goods sold","Owner’s capital","Unearned revenue"],"answer":1,"explanation":"The inventory cost becomes cost of goods sold when goods are sold."},{"id":"mq4","question":"A business purchased tools and supplies for cash. The effect is:","options":["One asset increases and another asset decreases","Liability increases","Revenue increases","Equity increases"],"answer":0,"explanation":"Tools and supplies increase; cash decreases."},{"id":"mq5","question":"Taxes payable paid by bank transfer will:","options":["Decrease bank deposit and decrease taxes payable","Increase bank deposit and decrease taxes payable","Increase revenue","Increase owner’s capital"],"answer":0,"explanation":"Both the asset and the liability decrease."},{"id":"mq6","question":"Short-term investments are usually classified as:","options":["Current assets","Non-current liabilities","Equity","Expenses"],"answer":0,"explanation":"They are generally current assets if expected to be realized within one operating cycle/year."},{"id":"mq7","question":"Buildings should normally be classified as:","options":["Inventory","Tangible fixed assets","Current liabilities","Revenue"],"answer":1,"explanation":"Buildings are long-term tangible fixed assets."},{"id":"mq8","question":"Retained earnings are:","options":["Cash held by the owner","Accumulated profit kept in the business","A liability to suppliers","An expense account"],"answer":1,"explanation":"Retained earnings are cumulative profits not distributed to owners."},{"id":"mq9","question":"Advertising expense paid by bank transfer causes:","options":["Assets decrease and equity decreases","Assets increase and equity increases","Liabilities increase only","No effect on equity"],"answer":0,"explanation":"Expense decreases profit/retained earnings and bank deposit decreases."},{"id":"mq10","question":"If an asset account increases, it is usually recorded on the:","options":["Debit side","Credit side","Memo only","Neither side"],"answer":0,"explanation":"Asset increases are recorded with debits."},{"id":"mf11","question":"Which transaction increases both assets and equity?","options":["Owner contributes cash","Pay supplier by bank","Buy tools for cash","Repay bank loan"],"answer":0,"explanation":"Owner contribution increases cash/bank and owner’s capital."},{"id":"mf12","question":"Which transaction decreases both assets and liabilities?","options":["Pay taxes payable by bank","Sell goods for cash","Receive advance from customer","Buy inventory on credit"],"answer":0,"explanation":"Bank deposit decreases and taxes payable decreases."}]},{"id":"quiz-applied-review-12","title":"Applied Review: Principles, Measurement & Production","category":"quiz","mode":"mcq","chapter":"Chapter 1–6","difficulty":"Medium","duration":20,"description":"Apply accounting assumptions, measurement methods, document flow and production-cost relationships.","badge":"Ôn tập vận dụng","order":9,"questions":[{"id":"n2_1","question":"An owner wants to treat personal spending as if it belonged to the business. Which assumption requires separating the two?","options":["Economic entity","Accounting period","Going concern","Monetary unit"],"answer":0,"explanation":"Economic entity separates the accounting unit from its owner, managers and other entities."},{"id":"n2_2","question":"A reader needs the calculation methods and further details behind the financial statements. Which component should they consult?","options":["Only the total assets line","Only the cash closing balance","Only the profit after tax line","Notes"],"answer":3,"explanation":"Notes add calculation methods and details supporting financial position, performance and cash flows."},{"id":"n2_3","question":"At period end, which group is closed rather than carried forward as permanent balances?","options":["Liability accounts","Owner’s equity accounts","Income-statement and income-summary accounts","Asset accounts"],"answer":2,"explanation":"Temporary income-statement and income-summary accounts close at period end; assets, liabilities and owner’s equity are permanent accounts."},{"id":"n2_4","question":"In the car example, acquisition cost is 510m and accumulated depreciation after eight years is 408m. What is the carrying amount?","options":["918m","102m","408m","510m"],"answer":1,"explanation":"Carrying amount equals acquisition cost minus accumulated depreciation: 510m − 408m = 102m."},{"id":"n2_5","question":"Which inventory system determines closing inventory by physical count and then derives issued cost at period end?","options":["Periodic","Perpetual tracking of each issue","Specific identification as a document type","Straight-line depreciation"],"answer":0,"explanation":"The periodic system obtains closing inventory from physical count and calculates issued cost as opening plus receipts minus closing inventory."},{"id":"n2_6","question":"An inventory issue is valued using the actual received unit cost of the particular batch issued. Which method is being used?","options":["FIFO regardless of the actual batch","Ending weighted average","Straight-line depreciation","Specific identification"],"answer":3,"explanation":"Specific identification tracks shipments and uses the actual unit cost of the batch issued."},{"id":"n2_7","question":"A document is complete, accurate and valid. What additional condition is required for legal compliance in the distinction taught here?","options":["The amount is always paid in cash","The document has no monetary amount","The transaction is permitted by law","The document is always handwritten"],"answer":2,"explanation":"Legal compliance requires both a valid document and a transaction permitted by law."},{"id":"n2_8","question":"In the five-step document flow, which step immediately follows Prepare / receive / process?","options":["Close the financial statements","Check / sign","Store / preserve","Circulate & record"],"answer":1,"explanation":"The sequence is prepare/receive/process, check/sign, complete, circulate/record, then store/preserve."},{"id":"n2_9","question":"Which method is used to verify bank cash and receivables rather than physically counting tangible items?","options":["Reconciliation","Counting inventory units only","Depreciation","Closing revenue accounts"],"answer":0,"explanation":"Reconciliation applies to bank cash, receivables and assets held by others; physical counting applies to cash and tangible assets."},{"id":"n2_10","question":"At period end, which entry transfers direct material costs from account 621 into production cost account 154?","options":["Dr 621 / Cr 154","Dr 152 / Cr 621","Dr 621 / Cr 152","Dr 154 / Cr 621"],"answer":3,"explanation":"Direct material issues first debit 621 and credit 152; the period-end transfer debits 154 and credits 621."},{"id":"n2_11","question":"Which relationship gives the cost of finished goods when some work remains unfinished at period end?","options":["Production costs incurred + closing WIP only","Closing WIP − opening WIP","Opening WIP + production costs incurred − closing WIP","Opening WIP − production costs incurred + closing WIP"],"answer":2,"explanation":"Opening work in process and costs incurred are available for production; subtract closing work in process to obtain finished-goods cost."},{"id":"n2_12","question":"What does a credit balance in account 338 represent in the payroll deductions section?","options":["Revenue from sales","Unpaid deductions","Finished goods in stock","Cash already paid to employees"],"answer":1,"explanation":"Account 338 credits determination/accrual and debits payment/submission; its credit balance is unpaid deductions."}]}];
+let exerciseSets = [];
+let currentSet = null;
+let selectedAnswers = Object.create(null);
+let lastScore = null;
+let quizStartedAt = 0;
+let quizDraft = null;
+let exerciseCatalogReady = false;
+let lastTab = 'overview';
+
+function switchMainTab(tabId) {
+  lastTab = tabId;
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+  const target = document.getElementById(tabId);
+  if (target) { target.classList.remove('hidden'); target.classList.add('animate-fade-in'); }
+  document.querySelectorAll('.nav-btn').forEach(btn => { btn.classList.remove('tab-active'); btn.classList.add('text-stone-500'); });
+  document.querySelectorAll('.nav-btn').forEach(btn => { if (btn.getAttribute('onclick') && btn.getAttribute('onclick').includes(`'${tabId}'`)) { btn.classList.add('tab-active'); btn.classList.remove('text-stone-500'); } });
+  const mobile = document.getElementById('mobile-nav'); if (mobile) mobile.value = tabId;
+  closePracticePanel(false);
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function money(n) { return '$' + Number(n).toLocaleString('en-US'); }
+
+const RICH_TEXT_ALLOWED_TAGS = new Set([
+  'p', 'br', 'strong', 'b', 'em', 'i', 'u', 'ul', 'ol', 'li',
+  'table', 'thead', 'tbody', 'tr', 'th', 'td', 'div', 'span',
+  'h3', 'h4', 'h5', 'code', 'pre'
+]);
+const RICH_TEXT_BLOCKED_TAGS = new Set([
+  'script', 'iframe', 'object', 'embed', 'svg', 'math', 'style',
+  'link', 'meta', 'form', 'input', 'button'
+]);
+const RICH_TEXT_ALLOWED_CLASSES = new Set([
+  'bg-teal-50', 'border', 'border-collapse', 'font-black', 'gap-3',
+  'grid', 'list-disc', 'mb-2', 'md:grid-cols-2', 'ml-5', 'mt-2',
+  'mt-4', 'overflow-x-auto', 'p-2', 'space-y-1', 'space-y-4',
+  'space-y-5', 'text-left', 'text-sm', 'text-stone-500',
+  'text-teal-800', 'text-xs', 'w-full'
+]);
+
+function clearElement(element) {
+  while (element && element.firstChild) element.removeChild(element.firstChild);
+}
+
+function safeText(value, fallback = '') {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  if (typeof value === 'boolean') return String(value);
+  return fallback;
+}
+
+function createElement(tagName, className, text) {
+  const element = document.createElement(tagName);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = safeText(text);
+  return element;
+}
+
+function normalizeQuestion(rawQuestion, index) {
+  const data = rawQuestion && typeof rawQuestion === 'object' && !Array.isArray(rawQuestion)
+    ? rawQuestion
+    : {};
+  const options = Array.isArray(data.options)
+    ? data.options.map(option => safeText(option))
+    : [];
+  const answer = Number.isInteger(data.answer)
+    && data.answer >= 0
+    && data.answer < options.length
+    ? data.answer
+    : null;
+
+  return {
+    id: safeText(data.id, `question-${index + 1}`),
+    question: safeText(data.question, 'Câu hỏi chưa có nội dung.'),
+    options,
+    answer,
+    explanation: safeText(data.explanation, 'Chưa có giải thích.')
+  };
+}
+
+function normalizeExerciseSet(rawSet, fallbackId) {
+  const data = rawSet && typeof rawSet === 'object' && !Array.isArray(rawSet)
+    ? rawSet
+    : {};
+  const duration = typeof data.duration === 'number'
+    && Number.isFinite(data.duration)
+    && data.duration >= 0
+    ? data.duration
+    : 0;
+
+  return {
+    id: safeText(data.id, fallbackId),
+    title: safeText(data.title, 'Bộ đề chưa có tiêu đề'),
+    category: safeText(data.category),
+    mode: data.mode === 'problem' ? 'problem' : 'mcq',
+    chapter: safeText(data.chapter, 'Chưa phân chương'),
+    difficulty: safeText(data.difficulty, 'Unknown'),
+    duration,
+    description: safeText(data.description, 'Chưa có mô tả.'),
+    badge: safeText(data.badge),
+    order: typeof data.order === 'number' && Number.isFinite(data.order) ? data.order : 99,
+    questions: Array.isArray(data.questions)
+      ? data.questions.map((question, index) => normalizeQuestion(question, index))
+      : [],
+    requirements: Array.isArray(data.requirements)
+      ? data.requirements.map(requirement => safeText(requirement))
+      : [],
+    caseHtml: typeof data.caseHtml === 'string' ? data.caseHtml : '',
+    solutionHtml: typeof data.solutionHtml === 'string' ? data.solutionHtml : ''
+  };
+}
+
+function sanitizeRichNode(sourceNode) {
+  if (sourceNode.nodeType === 3) return document.createTextNode(sourceNode.textContent || '');
+  if (sourceNode.nodeType !== 1) return null;
+
+  const tagName = sourceNode.tagName.toLowerCase();
+  if (RICH_TEXT_BLOCKED_TAGS.has(tagName)) return null;
+
+  if (!RICH_TEXT_ALLOWED_TAGS.has(tagName)) {
+    const unwrapped = document.createDocumentFragment();
+    Array.from(sourceNode.childNodes).forEach(childNode => {
+      const cleanChild = sanitizeRichNode(childNode);
+      if (cleanChild) unwrapped.appendChild(cleanChild);
+    });
+    return unwrapped;
+  }
+
+  const cleanElement = document.createElement(tagName);
+  const classValue = sourceNode.getAttribute('class');
+  if (classValue) {
+    const safeClasses = classValue
+      .split(/\s+/)
+      .filter(className => RICH_TEXT_ALLOWED_CLASSES.has(className));
+    if (safeClasses.length) cleanElement.className = safeClasses.join(' ');
+  }
+
+  // Không sao chép attribute nào khác: on*, style, srcdoc và URL đều bị loại.
+  Array.from(sourceNode.childNodes).forEach(childNode => {
+    const cleanChild = sanitizeRichNode(childNode);
+    if (cleanChild) cleanElement.appendChild(cleanChild);
+  });
+  return cleanElement;
+}
+
+function sanitizeRichHtml(html) {
+  const cleanFragment = document.createDocumentFragment();
+  if (typeof html !== 'string' || !html) return cleanFragment;
+
+  const parsed = new DOMParser().parseFromString(html, 'text/html');
+  Array.from(parsed.body.childNodes).forEach(sourceNode => {
+    const cleanNode = sanitizeRichNode(sourceNode);
+    if (cleanNode) cleanFragment.appendChild(cleanNode);
+  });
+  return cleanFragment;
+}
+
+function setCloudStatus(status, message) {
+  if (!status) return;
+  clearElement(status);
+  status.appendChild(document.createTextNode(message));
+}
+
+async function loadExerciseSets() {
+  const status = document.getElementById('cloud-status');
+  setCloudStatus(status, 'Nội dung local đã sẵn sàng. Đang kiểm tra bản cập nhật từ cloud.');
+
+  try {
+    if (!(window.firebase && firebase.apps && firebase.apps.length && firebase.firestore)) {
+      setCloudStatus(status, 'Nội dung local đã sẵn sàng. Cloud hiện chưa khả dụng.');
+      return;
+    }
+
+    const snap = await firebase.firestore().collection('accountingExerciseSets').orderBy('order').get();
+    const cloudSets = snap.docs
+      .map(doc => normalizeExerciseSet({ ...doc.data(), id: doc.id }, doc.id))
+      .filter(isUsableExerciseSet)
+      .sort((a,b) => a.order - b.order);
+
+    if (cloudSets.length) {
+      exerciseSets = cloudSets;
+      renderAll();
+      setCloudStatus(status, '✅ Đã cập nhật bộ đề mới nhất từ cloud.');
+    } else {
+      setCloudStatus(status, 'ℹ️ Chưa có bản cập nhật cloud hợp lệ. Bạn vẫn có thể dùng đầy đủ dữ liệu local.');
+    }
+  } catch (err) {
+    console.warn('Cloud exercise loading failed:', err);
+    setCloudStatus(status, '⚠️ Không thể kết nối cloud lúc này. Bạn vẫn có thể tiếp tục với dữ liệu local.');
+  }
+}
+
+function isUsableExerciseSet(set) {
+  if (!set || !set.id || !['chapter', 'quiz', 'exam'].includes(set.category)) return false;
+  if (set.mode === 'problem') return set.requirements.length > 0;
+  return set.questions.length > 0
+    && new Set(set.questions.map(question => question.id)).size === set.questions.length
+    && set.questions.every(question => question.id && question.question.trim() && question.options.length >= 2 && question.options.every(option => option.trim()) && Number.isInteger(question.answer));
+}
+
+function renderLocalExerciseSets() {
+  exerciseSets = LOCAL_SETS
+    .map((set, index) => normalizeExerciseSet(set, `local-set-${index + 1}`))
+    .sort((a,b) => a.order - b.order);
+  renderAll();
+}
+
+function renderAll() {
+  renderOverview();
+  renderGrid('chapter-grid', 'chapter');
+  renderGrid('quiz-grid', 'quiz');
+  renderGrid('exam-grid', 'exam');
+}
+
+function renderOverview() {
+  const stats = document.getElementById('overview-stats');
+  if (!stats) return;
+  const chapter = exerciseSets.filter(s => s.category === 'chapter').length;
+  const quizQ = exerciseSets.filter(s => s.mode === 'mcq').reduce((sum,s) => sum + s.questions.length, 0);
+  const exam = exerciseSets.filter(s => s.category === 'exam').length;
+  const problem = exerciseSets.filter(s => s.mode === 'problem').length;
+  clearElement(stats);
+  [
+    [chapter, 'bộ theo chương'],
+    [quizQ, 'câu trắc nghiệm'],
+    [exam, 'bộ luyện đề'],
+    [problem, 'đề tự luận']
+  ].forEach(([value, label]) => {
+    const card = createElement('div', 'bg-white/10 rounded-xl p-4 border border-white/10');
+    card.appendChild(createElement('div', 'text-2xl font-black', value));
+    card.appendChild(createElement('div', 'text-xs text-stone-300 font-bold', label));
+    stats.appendChild(card);
+  });
+}
+
+function appendMetric(parent, value, label, suffix = '') {
+  const metric = createElement('div', 'bg-stone-50 rounded-lg p-2 border border-stone-100');
+  const strong = createElement('strong', 'block text-slate-900', value);
+  if (suffix) strong.appendChild(document.createTextNode(suffix));
+  metric.appendChild(strong);
+  metric.appendChild(createElement('span', 'text-stone-500', label));
+  parent.appendChild(metric);
+}
+
+function renderGrid(containerId, category) {
+  const el = document.getElementById(containerId); if (!el) return;
+  const items = exerciseSets.filter(s => s.category === category);
+  clearElement(el);
+
+  items.forEach(set => {
+    const article = createElement(
+      'article',
+      'exercise-card bg-white rounded-2xl p-6 border border-stone-200 shadow-sm cursor-pointer flex flex-col min-h-[230px]'
+    );
+    article.addEventListener('click', () => openSet(set.id));
+
+    const meta = createElement('div', 'flex items-start justify-between gap-3 mb-4');
+    meta.appendChild(createElement(
+      'span',
+      'pill px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider',
+      set.badge || set.category
+    ));
+    const difficultyClass = set.difficulty === 'Hard'
+      ? 'bg-rose-50 text-rose-700 border border-rose-100'
+      : set.difficulty === 'Medium'
+        ? 'bg-amber-50 text-amber-700 border border-amber-100'
+        : 'bg-green-50 text-green-700 border border-green-100';
+    meta.appendChild(createElement(
+      'span',
+      `text-xs font-black rounded-full px-2 py-1 ${difficultyClass}`,
+      set.difficulty
+    ));
+    article.appendChild(meta);
+    article.appendChild(createElement('h3', 'font-black text-slate-900 text-lg mb-2 leading-snug', set.title));
+    article.appendChild(createElement('p', 'text-sm text-stone-600 flex-grow', set.description));
+
+    const metrics = createElement('div', 'mt-5 grid grid-cols-3 gap-2 text-center text-xs');
+    appendMetric(metrics, set.chapter, 'Chương');
+    appendMetric(
+      metrics,
+      set.mode === 'mcq' ? set.questions.length : set.requirements.length,
+      set.mode === 'mcq' ? 'Câu' : 'Yêu cầu'
+    );
+    appendMetric(metrics, set.duration, 'Gợi ý', "'");
+    article.appendChild(metrics);
+    article.appendChild(createElement(
+      'button',
+      'mt-5 w-full bg-teal-600 hover:bg-teal-700 text-white font-black py-2.5 rounded-xl transition-colors',
+      'Mở bài luyện'
+    ));
+    el.appendChild(article);
+  });
+}
+
+function openSet(setId) {
+  const auth = window.PracticeAuth;
+  if (!auth) return;
+  const selected = exerciseSets.find(set => set.id === setId);
+  const version = selected ? QuizDraft.version(selected) : null;
+  return auth.open(setId, () => showSet(setId), () => {
+    const latest = exerciseSets.find(set => set.id === setId);
+    if (latest && QuizDraft.version(latest) === version) return true;
+    auth.showUnavailable(latest ? 'Bộ đề đã được cập nhật. Vui lòng chọn lại.' : undefined);
+    return false;
+  });
+}
+
+function recordLearningAttempt(kind, set, startedAt) {
+  const options = window.firebase?.apps?.[0]?.options;
+  const practiceSession = window.PracticeAuth?.session();
+  const uid = practiceSession?.uid;
+  if (!uid || !/^demo-/.test(options?.projectId || '') ||
+      !/^http:\/\/(?:127\.0\.0\.1|localhost):\d+(?:[/?]|$)/.test(options?.databaseURL || '')) return;
+  void import('/learning-tracker.js').then(tracker => {
+    if (window.PracticeAuth?.session() === practiceSession) tracker.trackLearningPractice(kind, set, startedAt, uid);
+  }).catch(() => {});
+}
+
+function showSet(setId) {
+  if (!window.PracticeAuth?.session()) return false;
+  const set = exerciseSets.find(s => s.id === setId);
+  if (!set) { window.PracticeAuth.showUnavailable(); return false; }
+  currentSet = set;
+  selectedAnswers = Object.create(null); lastScore = null;
+  quizStartedAt = Date.now();
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+  const panel = document.getElementById('practice-panel'); panel.classList.remove('hidden');
+  const practiceBadge = document.getElementById('practice-badge');
+  clearElement(practiceBadge);
+  [currentSet.badge, currentSet.chapter, currentSet.duration].forEach((value, index) => {
+    if (index) practiceBadge.appendChild(document.createTextNode(' · '));
+    practiceBadge.appendChild(document.createTextNode(safeText(value)));
+  });
+  practiceBadge.appendChild(document.createTextNode(' phút'));
+  if (currentSet.mode === 'mcq') renderMcqSet(currentSet); else renderProblemSet(currentSet);
+  panel.scrollIntoView({behavior:'smooth', block:'start'});
+  quizDraft?.start();
+  recordLearningAttempt('start', currentSet.id, quizStartedAt);
+  return true;
+}
+
+function closePracticePanel(showTab=true) {
+  quizDraft?.save();
+  const panel = document.getElementById('practice-panel'); if (panel) panel.classList.add('hidden');
+  currentSet = null;
+  if (showTab) switchMainTab(lastTab);
+}
+
+function renderMcqSet(set) {
+  const wrap = document.getElementById('practice-content');
+  clearElement(wrap);
+
+  const card = createElement('div', 'bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden');
+  const header = createElement('div', 'bg-gradient-to-r from-teal-700 to-teal-500 text-white p-6 md:p-8');
+  header.appendChild(createElement('h2', 'text-2xl md:text-3xl font-black mb-2', set.title));
+  header.appendChild(createElement('p', 'text-teal-50', set.description));
+  card.appendChild(header);
+
+  const body = createElement('div', 'p-5 md:p-8');
+  const questionList = createElement('div', 'space-y-5');
+  questionList.id = 'question-list';
+  body.appendChild(questionList);
+
+  const actions = createElement(
+    'div',
+    'sticky bottom-4 bg-white/90 backdrop-blur border border-teal-100 rounded-2xl p-4 mt-8 shadow-lg flex flex-col md:flex-row gap-3 md:items-center md:justify-between'
+  );
+  const progress = createElement('div', 'text-sm text-stone-600');
+  const answeredCount = createElement('strong', '', 0);
+  answeredCount.id = 'answered-count';
+  progress.appendChild(answeredCount);
+  progress.appendChild(document.createTextNode('/'));
+  progress.appendChild(document.createTextNode(String(set.questions.length)));
+  progress.appendChild(document.createTextNode(' câu đã chọn'));
+  actions.appendChild(progress);
+
+  const buttons = createElement('div', 'flex gap-3');
+  const resetButton = createElement(
+    'button',
+    'bg-stone-100 hover:bg-stone-200 text-stone-700 font-black px-4 py-2 rounded-xl',
+    'Làm lại'
+  );
+  resetButton.type = 'button';
+  resetButton.addEventListener('click', resetCurrentQuiz);
+  const submitButton = createElement(
+    'button',
+    'bg-teal-600 hover:bg-teal-700 text-white font-black px-5 py-2 rounded-xl',
+    'Nộp bài'
+  );
+  submitButton.type = 'button';
+  submitButton.id = 'submit-quiz';
+  submitButton.addEventListener('click', () => submitQuiz());
+  buttons.appendChild(resetButton);
+  buttons.appendChild(submitButton);
+  actions.appendChild(buttons);
+  body.appendChild(actions);
+
+  const resultBox = createElement('div', 'hidden mt-6');
+  resultBox.id = 'result-box';
+  body.appendChild(resultBox);
+  card.appendChild(body);
+  wrap.appendChild(card);
+  renderQuestions(set, false);
+}
+
+function renderQuestions(set, showResult) {
+  const list = document.getElementById('question-list');
+  if (!list) return;
+  clearElement(list);
+
+  set.questions.forEach((question, index) => {
+    const questionBox = createElement('div', 'rounded-2xl border border-stone-200 bg-stone-50/60 p-5');
+    questionBox.id = 'q-' + question.id;
+    const heading = createElement('div', 'flex gap-3 mb-4');
+    heading.appendChild(createElement(
+      'span',
+      'quiz-question-number w-8 h-8 rounded-full flex items-center justify-center shrink-0',
+      index + 1
+    ));
+    heading.appendChild(createElement('h3', 'font-bold text-slate-900 leading-relaxed', question.question));
+    questionBox.appendChild(heading);
+
+    const options = createElement('div', 'grid md:grid-cols-2 gap-3');
+    question.options.forEach((option, optionIndex) => {
+      options.appendChild(createOptionButton(question, optionIndex, option, showResult));
+    });
+    questionBox.appendChild(options);
+
+    if (showResult) {
+      const isCorrect = selectedAnswers[question.id] === question.answer;
+      const explanation = createElement(
+        'div',
+        `mt-4 bg-white border-l-4 ${isCorrect ? 'border-green-500' : 'border-rose-500'} rounded-r-xl p-4 text-sm`
+      );
+      explanation.appendChild(createElement('strong', '', selectedAnswers[question.id] === undefined ? 'Chưa trả lời — Giải thích:' : isCorrect ? 'Đúng — Giải thích:' : 'Sai — Giải thích:'));
+      explanation.appendChild(document.createTextNode(' '));
+      explanation.appendChild(document.createTextNode(question.explanation));
+      questionBox.appendChild(explanation);
+    }
+
+    list.appendChild(questionBox);
+  });
+  updateAnsweredCount();
+}
+
+function createOptionButton(question, optionIndex, option, showResult) {
+  let cls = 'option-card bg-white border border-stone-200 rounded-xl p-3 text-sm font-semibold cursor-pointer';
+  const selected = selectedAnswers[question.id] === optionIndex;
+  if (!showResult && selected) cls += ' option-selected';
+  if (showResult && optionIndex === question.answer) cls += ' option-correct';
+  if (showResult && selected && optionIndex !== question.answer) cls += ' option-wrong';
+
+  const button = createElement('button', cls);
+  button.type = 'button';
+  button.disabled = showResult;
+  button.setAttribute('aria-pressed', String(selected));
+  button.addEventListener('click', () => selectAnswer(question.id, optionIndex));
+  button.appendChild(createElement('span', 'font-black mr-2', `${String.fromCharCode(65 + optionIndex)}.`));
+  button.appendChild(document.createTextNode(option));
+  return button;
+}
+
+function selectAnswer(qid, index) {
+  if (!window.PracticeAuth?.session() || !quizDraft?.canEdit()) return;
+  const question = currentSet?.questions.find(q => q.id === qid);
+  if (lastScore !== null || !question || !Number.isInteger(index) || index < 0 || index >= question.options.length) return;
+  selectedAnswers[qid] = index;
+  document.getElementById('q-' + qid)?.querySelectorAll('.option-card').forEach((button, i) => {
+    button.classList.toggle('option-selected', i === index);
+    button.setAttribute('aria-pressed', String(i === index));
+  });
+  updateAnsweredCount();
+  quizDraft?.save();
+}
+function updateAnsweredCount() {
+  const el = document.getElementById('answered-count'); if (el) el.textContent = Object.keys(selectedAnswers).length;
+}
+function resetCurrentQuiz() {
+  if (!window.PracticeAuth?.session() || !quizDraft) return;
+  if (!currentSet) return;
+  if ((Object.keys(selectedAnswers).length > 0 || lastScore !== null)
+      && !confirm('Làm lại sẽ xóa các lựa chọn trong bài hiện tại. Bạn có muốn tiếp tục?')) return;
+  const action = () => {
+    quizStartedAt = Date.now();
+    selectedAnswers = Object.create(null);
+    lastScore = null;
+    if (currentSet) {
+      renderMcqSet(currentSet);
+      document.getElementById('practice-panel').scrollIntoView({behavior:'smooth', block:'start'});
+    }
+    quizDraft?.start();
+    recordLearningAttempt('start', currentSet.id, quizStartedAt);
+  };
+  return quizDraft.restart(action);
+}
+
+async function submitQuiz(restored = false) {
+  const session = window.PracticeAuth?.session();
+  if (!session || !quizDraft?.canSubmit()) return;
+  if (lastScore !== null || currentSet?.mode !== 'mcq' || !Array.isArray(currentSet.questions)) return;
+  const set = currentSet;
+  const total = currentSet.questions.length;
+  const unanswered = total - Object.keys(selectedAnswers).length;
+  if (!restored && unanswered > 0 && !confirm(`Bạn còn ${unanswered} câu chưa trả lời. Chọn OK để vẫn nộp bài, hoặc Hủy để quay lại làm tiếp.`)) return;
+  const action = async (submission) => {
+    const score = currentSet.questions.reduce((sum,q) => sum + (selectedAnswers[q.id] === q.answer ? 1 : 0), 0);
+    submission?.graded({score, total});
+    if (submission && !submission.replay) recordLearningAttempt('finish', currentSet.id, quizStartedAt);
+    lastScore = score;
+    const submitButton = document.getElementById('submit-quiz');
+    if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Đã nộp bài'; }
+    renderQuestions(currentSet, true);
+    const percent = total > 0 ? Math.round(score / total * 100) : 0;
+    const box = document.getElementById('result-box');
+    if (!box) return;
+    box.classList.remove('hidden');
+    clearElement(box);
+    const resultClass = percent >= 80
+      ? 'border-green-300 bg-green-50'
+      : percent >= 50
+        ? 'border-amber-300 bg-amber-50'
+        : 'border-rose-300 bg-rose-50';
+    const message = percent >= 80
+      ? 'Bạn đã nắm khá chắc các kiến thức trong bài luyện này.'
+      : percent >= 50
+        ? 'Ổn nhưng nên xem lại các câu sai và làm lại lần nữa.'
+        : 'Cần ôn lại lý thuyết chương này trước khi vào đề dài.';
+    const result = createElement(
+      'div',
+      `rounded-2xl border-2 ${resultClass} p-6 text-center animate-fade-in`
+    );
+    result.appendChild(createElement('div', 'text-4xl font-black mb-2', `${score}/${total}`));
+    result.appendChild(createElement('div', 'text-lg font-black mb-2', `${percent}% correct`));
+    result.appendChild(createElement('p', 'text-sm text-stone-700', message));
+    box.appendChild(result);
+    box.setAttribute('role', 'status');
+    box.scrollIntoView({behavior:'smooth', block:'center'});
+    const saveOutcome = submission.replay ? submission.previousOutcome()
+      : submission.beginCloud() ? await saveAttempt(session, set, score, total) : 'failed';
+    submission?.cloud(saveOutcome);
+    if (window.PracticeAuth.session() === session && currentSet === set && box.firstChild === result && result.isConnected) {
+      appendAttemptSaveFeedback(result, saveOutcome);
+    }
+  };
+  return quizDraft.submit(action);
+}
+
+function renderProblemSet(set) {
+  const wrap = document.getElementById('practice-content');
+  clearElement(wrap);
+
+  const card = createElement('div', 'bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden');
+  const header = createElement('div', 'bg-gradient-to-r from-teal-700 to-slate-800 text-white p-6 md:p-8');
+  header.appendChild(createElement('h2', 'text-2xl md:text-3xl font-black mb-2', set.title));
+  header.appendChild(createElement('p', 'text-teal-50', set.description));
+  card.appendChild(header);
+
+  const columns = createElement('div', 'p-5 md:p-8 grid lg:grid-cols-[1.2fr_.8fr] gap-6');
+  const caseColumn = document.createElement('div');
+  caseColumn.appendChild(createElement('h3', 'text-xl font-black text-slate-900 mb-4', 'Đề bài'));
+  const caseBody = createElement('div', 'bg-stone-50 border border-stone-200 rounded-2xl p-5 text-stone-700');
+  caseBody.appendChild(sanitizeRichHtml(set.caseHtml));
+  caseColumn.appendChild(caseBody);
+  columns.appendChild(caseColumn);
+
+  const requirementsColumn = document.createElement('div');
+  requirementsColumn.appendChild(createElement('h3', 'text-xl font-black text-slate-900 mb-4', 'Yêu cầu'));
+  const requirementList = createElement('ol', 'space-y-3');
+  set.requirements.forEach((requirement, index) => {
+    const item = createElement(
+      'li',
+      'bg-teal-50 border border-teal-100 rounded-xl p-3 text-sm font-bold text-teal-900'
+    );
+    item.appendChild(createElement(
+      'span',
+      'inline-flex w-6 h-6 bg-teal-600 text-white rounded-full items-center justify-center mr-2 text-xs',
+      String.fromCharCode(97 + index)
+    ));
+    item.appendChild(document.createTextNode(requirement));
+    requirementList.appendChild(item);
+  });
+  requirementsColumn.appendChild(requirementList);
+  const solutionButton = createElement(
+    'button',
+    'mt-5 w-full bg-teal-600 hover:bg-teal-700 text-white font-black py-3 rounded-xl transition-colors',
+    'Xem / Ẩn lời giải'
+  );
+  solutionButton.type = 'button';
+  solutionButton.addEventListener('click', toggleSolution);
+  requirementsColumn.appendChild(solutionButton);
+  columns.appendChild(requirementsColumn);
+  card.appendChild(columns);
+
+  const solution = createElement('div', 'hidden border-t border-stone-200 p-5 md:p-8 bg-white');
+  solution.id = 'problem-solution';
+  solution.appendChild(createElement('h3', 'text-xl font-black text-teal-800 mb-4', 'Lời giải gợi ý'));
+  solution.appendChild(sanitizeRichHtml(set.solutionHtml));
+  card.appendChild(solution);
+  wrap.appendChild(card);
+}
+function toggleSolution() {
+  if (window.PracticeAuth?.session() && currentSet?.mode === 'problem') {
+    document.getElementById('problem-solution')?.classList.toggle('hidden');
+  }
+}
+
+async function saveAttempt(session, set, score, total) {
+  if (window.PracticeAuth?.session() !== session) return 'failed';
+  const user = firebase.auth().currentUser;
+  if (user?.uid !== session.uid) return 'failed';
+  if (!(firebase.apps && firebase.apps.length && firebase.firestore)) return 'failed';
+
+  try {
+    await firebase.firestore().collection('accountingAttempts').add({
+      userId: user.uid,
+      email: user.email || '',
+      setId: set.id,
+      title: set.title,
+      score,
+      total,
+      submittedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    return 'saved';
+  } catch (err) {
+    console.warn('Save attempt failed:', err);
+    return 'failed';
+  }
+}
+
+function appendAttemptSaveFeedback(container, outcome) {
+  if (!container || outcome === 'guest') return;
+  const saved = outcome === 'saved';
+  const feedback = createElement(
+    'p',
+    `mt-4 rounded-xl border p-3 text-sm font-bold ${
+      saved
+        ? 'border-green-200 bg-green-100 text-green-800'
+        : 'border-amber-200 bg-amber-100 text-amber-900'
+    }`,
+    saved
+      ? 'Kết quả đã được lưu'
+      : outcome === 'pending'
+        ? 'Chưa xác nhận được việc lưu kết quả. Điểm của bạn vẫn hiển thị trên thiết bị này.'
+        : 'Không thể lưu kết quả, điểm của bạn vẫn hiển thị trên thiết bị này'
+  );
+  feedback.setAttribute('role', 'status');
+  feedback.setAttribute('aria-live', 'polite');
+  container.appendChild(feedback);
+}
+
+
+function initQuizDraft() {
+  quizDraft = window.QuizDraft.create({
+    requireUid: true,
+    auth: window.PracticeAuth,
+    subject: 'NLKT',
+    capture() {
+      if (!currentSet || currentSet.mode !== 'mcq' || lastScore !== null) return null;
+      return { setId: currentSet.id, version: QuizDraft.version(currentSet),
+        answers: selectedAnswers, startedAt: quizStartedAt, tab: lastTab };
+    },
+    restore(data, completion) {
+      if (!window.PracticeAuth?.session() || !exerciseCatalogReady) return;
+      const set = exerciseSets.find(item => item.id === data.setId && item.mode === 'mcq');
+      if (!set || data.version !== QuizDraft.version(set) || !QuizDraft.validStart(data.startedAt)
+          || !['overview', 'chapter', 'quiz', 'exam'].includes(data.tab)) return false;
+      const answers = QuizDraft.answersFor(set.questions, data.answers);
+      if (!answers) return false;
+      switchMainTab(data.tab);
+      if (!showSet(set.id)) return;
+      lastTab = data.tab;
+      quizStartedAt = data.startedAt;
+      selectedAnswers = answers;
+      renderQuestions(currentSet, false);
+      updateAnsweredCount();
+      if (completion) void submitQuiz(true);
+      return true;
+    },
+    resetView() {
+      currentSet = null;
+      selectedAnswers = Object.create(null);
+      lastScore = null;
+      quizStartedAt = 0;
+      clearElement(document.getElementById('practice-content'));
+      switchMainTab('overview');
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderLocalExerciseSets();
+  initQuizDraft();
+  const catalog = loadExerciseSets().finally(() => {
+    exerciseCatalogReady = true;
+    return quizDraft.restore();
+  });
+  window.PracticeAuth?.connect(quizDraft, () => currentSet?.id, catalog);
+});
+</script>
+</body>
+</html>

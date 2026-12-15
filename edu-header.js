@@ -68,7 +68,7 @@
 
     const nav = element('nav', 'edu-subject-header glass-panel border-b border-stone-200 shadow-sm');
     nav.dataset.route = route;
-    const container = element('div', 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8');
+    const container = element('div', 'relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8');
     const headerRow = element('div', 'site-header-row flex justify-between items-center h-16');
 
     const homeLink = element('a', 'edu-header-brand flex items-center gap-1 sm:gap-1.5 hover:opacity-80 transition-opacity group min-w-0');
@@ -99,26 +99,59 @@
     const loginButton = element('button', 'hidden text-sm font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 px-3 py-1.5 rounded-lg border border-teal-200 transition-colors', 'Đăng nhập');
     loginButton.id = 'nav-login-btn';
     loginButton.type = 'button';
+    loginButton.hidden = true;
     loginButton.addEventListener('click', () => {
         if (typeof window.requestLogin === 'function') window.requestLogin();
         else if (typeof window.loginGoogleReal === 'function') window.loginGoogleReal();
     });
 
-    const profile = element('div', 'hidden flex items-center gap-2 cursor-pointer group');
+    const profileWrapper = element('div');
+    profileWrapper.hidden = true;
+    profileWrapper.id = 'nav-account-wrapper';
+
+    const profile = element('button', 'flex items-center gap-2 cursor-pointer group bg-white px-3 py-1.5 rounded-full border border-stone-200 shadow-sm hover:border-teal-300 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600');
     profile.id = 'nav-user-profile';
-    profile.setAttribute('role', 'button');
-    profile.setAttribute('tabindex', '0');
-    profile.setAttribute('aria-label', 'Đăng xuất');
-    profile.title = 'Đăng xuất';
-    profile.addEventListener('click', () => window.logoutReal?.());
+    profile.type = 'button';
+    profile.setAttribute('aria-expanded', 'false');
+    profile.setAttribute('aria-controls', 'nav-account-menu');
+    profile.setAttribute('aria-label', 'Tài khoản');
+
     const avatar = element('img', 'w-8 h-8 rounded-full shadow-sm border border-teal-200 object-cover shrink-0');
     avatar.id = 'user-avatar';
     avatar.src = '/android-chrome-192x192.png';
     avatar.alt = 'Avatar';
     const userName = element('span', 'text-sm font-bold text-slate-800 hidden sm:block whitespace-nowrap', 'Sinh Viên');
     userName.id = 'user-name';
-    profile.append(avatar, userName);
-    authArea.append(loginButton, profile);
+    const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    chevron.setAttribute('class', 'w-3.5 h-3.5 text-stone-400 hidden sm:block');
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.setAttribute('fill', 'none');
+    chevron.setAttribute('viewBox', '0 0 24 24');
+    chevron.setAttribute('stroke', 'currentColor');
+    chevron.setAttribute('stroke-width', '2.5');
+    const chevronPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    chevronPath.setAttribute('stroke-linecap', 'round');
+    chevronPath.setAttribute('stroke-linejoin', 'round');
+    chevronPath.setAttribute('d', 'M19 9l-7 7-7-7');
+    chevron.appendChild(chevronPath);
+    profile.append(avatar, userName, chevron);
+
+    const accountMenu = element('div', 'absolute top-full right-4 sm:right-6 lg:right-8 mt-2 w-[180px] bg-white border border-stone-200 rounded-xl shadow-lg py-1 z-50');
+    accountMenu.id = 'nav-account-menu';
+    accountMenu.hidden = true;
+
+    const menuNameRow = element('div', 'px-4 py-2.5 border-b border-stone-100');
+    const menuName = element('span', 'block text-sm font-semibold text-slate-800 truncate', 'Sinh Viên');
+    menuName.id = 'nav-menu-name';
+    menuNameRow.appendChild(menuName);
+
+    const logoutBtn = element('button', 'w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-500 rounded-b-xl', 'Đăng xuất');
+    logoutBtn.id = 'nav-logout-btn';
+    logoutBtn.type = 'button';
+    accountMenu.append(menuNameRow, logoutBtn);
+
+    profileWrapper.append(profile, accountMenu);
+    authArea.append(loginButton, profileWrapper);
     controls.append(onlineBadge, authArea);
     headerRow.append(homeLink, controls);
 
@@ -258,4 +291,33 @@
     });
     switchTab(defaultTab, { scroll: false, notify: false, animate: false });
     window.dispatchEvent(new CustomEvent('edu:headerready', { detail: { route, defaultTab } }));
+    const startAnalytics = () => {
+        const options = window.firebase?.apps?.[0]?.options;
+        if (!/^demo-/.test(options?.projectId || '')) return;
+        void import('./learning-tracker.js').then(module => module.startLearningTheory(route, window.EduHeader.activeTab)).catch(() => {});
+    };
+    if (document.readyState === 'complete') startAnalytics();
+    else window.addEventListener('DOMContentLoaded', startAnalytics, { once: true });
+
+    // Nạp popup thông báo (P3) — chỉ 1 lần, không nạp trong Admin
+    if (!window.__eduPopupInit &&
+        window.location.pathname !== '/admin.html' &&
+        !window.location.pathname.startsWith('/admin') &&
+        !document.querySelector('script[src*="popup-notification"]')) {
+        var _ps = document.createElement('script');
+        _ps.src = '/popup-notification.js?v=1';
+        _ps.defer = true;
+        document.head.appendChild(_ps);
+    }
+
+    // Nạp Hộp thư góp ý (P4) — chỉ 1 lần, không nạp trong Admin
+    if (!window.__eduFeedbackInit &&
+        window.location.pathname !== '/admin.html' &&
+        !window.location.pathname.startsWith('/admin') &&
+        !document.querySelector('script[src*="feedback-widget"]')) {
+        var _fw = document.createElement('script');
+        _fw.src = '/feedback-widget.js?v=1';
+        _fw.defer = true;
+        document.head.appendChild(_fw);
+    }
 })();

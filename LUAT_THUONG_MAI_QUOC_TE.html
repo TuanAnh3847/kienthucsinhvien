@@ -70,7 +70,26 @@
     .hidden-data{display:none!important}
     @media(max-width:640px){.course-intro{margin-bottom:2.25rem}.course-intro-subtitle{font-size:.98rem}.study-guide{margin-top:1.5rem;padding:1rem}.chapter-objective{font-size:.875rem}.match-row{grid-template-columns:1fr}.mindmap-inner{min-width:620px}.learn-section{margin:2.1rem 0}}
     @media print{#edu-header,#welcome-modal,#conflict-modal,.no-print{display:none!important}.tab-content{display:block!important}.course-intro{margin-bottom:2rem}body{background:#fff!important}main{max-width:none!important;padding:0!important}.learn-section{break-inside:avoid}}
-  </style>
+    .action-primary:is([data-match-check], [data-sort-check]),
+    .action-secondary:is([data-match-reset], [data-sort-reset]) {
+      border-radius:9px;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .action-primary:is([data-match-check], [data-sort-check]),
+      .action-secondary:is([data-match-reset], [data-sort-reset]) {
+        transition:background-color 150ms, color 150ms;
+      }
+    }
+    .action-primary:is([data-match-check], [data-sort-check]):hover { background:#115e59; }
+    .action-secondary:is([data-match-reset], [data-sort-reset]) {
+      background:#f0fdfa;
+      border-color:#99d8cf;
+      color:#115e59;
+    }
+    .action-secondary:is([data-match-reset], [data-sort-reset]):hover { background:#ccfbf1; }
+    .action-primary:is([data-match-check], [data-sort-check]):focus-visible,
+    .action-secondary:is([data-match-reset], [data-sort-reset]):focus-visible { outline:2px solid #0f766e; outline-offset:2px; }
+</style>
 <link rel="stylesheet" href="/reading.css">
 <script defer src="/reading.js"></script>
 </head>

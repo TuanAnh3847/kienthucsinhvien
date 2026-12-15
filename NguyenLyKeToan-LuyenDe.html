@@ -13,10 +13,12 @@
 <meta property="og:url" content="https://kienthucsinhvien.id.vn/NguyenLyKeToan-LuyenDe">
 <meta property="og:type" content="article">
 <script src="https://cdn.tailwindcss.com"></script>
+<script defer src="/practice-auth.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script defer src="/quiz-draft.js"></script>
 <script defer src="auth.js"></script>
 <style>
 ::-webkit-scrollbar { width: 8px; }
@@ -36,6 +38,22 @@
 .option-correct { border-color: #22c55e !important; background: #dcfce7 !important; color: #166534; }
 .option-wrong { border-color: #f43f5e !important; background: #ffe4e6 !important; color: #9f1239; }
 .pill { border: 1px solid #ccfbf1; background: #f0fdfa; color: #0f766e; }
+    #practice-content #submit-quiz,
+    #practice-content button:has(+ #submit-quiz) {
+      border-radius:9px;
+      transition:background-color 150ms;
+    }
+    #practice-content #submit-quiz:hover:not(:disabled) { background-color:#115e59; }
+    @media (prefers-reduced-motion: reduce) {
+      #practice-content #submit-quiz,
+      #practice-content button:has(+ #submit-quiz) { transition:none; }
+    }
+    #practice-content .quiz-question-number {
+        background: #EAF4FF;
+        color: #315D7D;
+        border: 1px solid #D3E5F8;
+        font-weight: 500;
+    }
 </style>
     <link rel="stylesheet" href="/shared.css">
 <link rel="stylesheet" href="/reading.css">
@@ -154,6 +172,9 @@ let exerciseSets = [];
 let currentSet = null;
 let selectedAnswers = Object.create(null);
 let lastScore = null;
+let quizStartedAt = 0;
+let quizDraft = null;
+let exerciseCatalogReady = false;
 let lastTab = 'overview';
 
 function switchMainTab(tabId) {
@@ -442,9 +463,36 @@ function renderGrid(containerId, category) {
 }
 
 function openSet(setId) {
-  currentSet = exerciseSets.find(s => s.id === setId);
+  const auth = window.PracticeAuth;
+  if (!auth) return;
+  const selected = exerciseSets.find(set => set.id === setId);
+  const version = selected ? QuizDraft.version(selected) : null;
+  return auth.open(setId, () => showSet(setId), () => {
+    const latest = exerciseSets.find(set => set.id === setId);
+    if (latest && QuizDraft.version(latest) === version) return true;
+    auth.showUnavailable(latest ? 'Bộ đề đã được cập nhật. Vui lòng chọn lại.' : undefined);
+    return false;
+  });
+}
+
+function recordLearningAttempt(kind, set, startedAt) {
+  const options = window.firebase?.apps?.[0]?.options;
+  const practiceSession = window.PracticeAuth?.session();
+  const uid = practiceSession?.uid;
+  if (!uid || !/^demo-/.test(options?.projectId || '') ||
+      !/^http:\/\/(?:127\.0\.0\.1|localhost):\d+(?:[/?]|$)/.test(options?.databaseURL || '')) return;
+  void import('/learning-tracker.js').then(tracker => {
+    if (window.PracticeAuth?.session() === practiceSession) tracker.trackLearningPractice(kind, set, startedAt, uid);
+  }).catch(() => {});
+}
+
+function showSet(setId) {
+  if (!window.PracticeAuth?.session()) return false;
+  const set = exerciseSets.find(s => s.id === setId);
+  if (!set) { window.PracticeAuth.showUnavailable(); return false; }
+  currentSet = set;
   selectedAnswers = Object.create(null); lastScore = null;
-  if (!currentSet) return;
+  quizStartedAt = Date.now();
   document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
   const panel = document.getElementById('practice-panel'); panel.classList.remove('hidden');
   const practiceBadge = document.getElementById('practice-badge');
@@ -456,9 +504,13 @@ function openSet(setId) {
   practiceBadge.appendChild(document.createTextNode(' phút'));
   if (currentSet.mode === 'mcq') renderMcqSet(currentSet); else renderProblemSet(currentSet);
   panel.scrollIntoView({behavior:'smooth', block:'start'});
+  quizDraft?.start();
+  recordLearningAttempt('start', currentSet.id, quizStartedAt);
+  return true;
 }
 
 function closePracticePanel(showTab=true) {
+  quizDraft?.save();
   const panel = document.getElementById('practice-panel'); if (panel) panel.classList.add('hidden');
   currentSet = null;
   if (showTab) switchMainTab(lastTab);
@@ -507,7 +559,7 @@ function renderMcqSet(set) {
   );
   submitButton.type = 'button';
   submitButton.id = 'submit-quiz';
-  submitButton.addEventListener('click', submitQuiz);
+  submitButton.addEventListener('click', () => submitQuiz());
   buttons.appendChild(resetButton);
   buttons.appendChild(submitButton);
   actions.appendChild(buttons);
@@ -532,7 +584,7 @@ function renderQuestions(set, showResult) {
     const heading = createElement('div', 'flex gap-3 mb-4');
     heading.appendChild(createElement(
       'span',
-      'w-8 h-8 rounded-full bg-teal-600 text-white font-black flex items-center justify-center shrink-0',
+      'quiz-question-number w-8 h-8 rounded-full flex items-center justify-center shrink-0',
       index + 1
     ));
     heading.appendChild(createElement('h3', 'font-bold text-slate-900 leading-relaxed', question.question));
@@ -579,6 +631,7 @@ function createOptionButton(question, optionIndex, option, showResult) {
 }
 
 function selectAnswer(qid, index) {
+  if (!window.PracticeAuth?.session() || !quizDraft?.canEdit()) return;
   const question = currentSet?.questions.find(q => q.id === qid);
   if (lastScore !== null || !question || !Number.isInteger(index) || index < 0 || index >= question.options.length) return;
   selectedAnswers[qid] = index;
@@ -587,54 +640,79 @@ function selectAnswer(qid, index) {
     button.setAttribute('aria-pressed', String(i === index));
   });
   updateAnsweredCount();
+  quizDraft?.save();
 }
 function updateAnsweredCount() {
   const el = document.getElementById('answered-count'); if (el) el.textContent = Object.keys(selectedAnswers).length;
 }
 function resetCurrentQuiz() {
-  selectedAnswers = Object.create(null);
-  lastScore = null;
-  if (currentSet) {
-    renderMcqSet(currentSet);
-    document.getElementById('practice-panel').scrollIntoView({behavior:'smooth', block:'start'});
-  }
+  if (!window.PracticeAuth?.session() || !quizDraft) return;
+  if (!currentSet) return;
+  if ((Object.keys(selectedAnswers).length > 0 || lastScore !== null)
+      && !confirm('Làm lại sẽ xóa các lựa chọn trong bài hiện tại. Bạn có muốn tiếp tục?')) return;
+  const action = () => {
+    quizStartedAt = Date.now();
+    selectedAnswers = Object.create(null);
+    lastScore = null;
+    if (currentSet) {
+      renderMcqSet(currentSet);
+      document.getElementById('practice-panel').scrollIntoView({behavior:'smooth', block:'start'});
+    }
+    quizDraft?.start();
+    recordLearningAttempt('start', currentSet.id, quizStartedAt);
+  };
+  return quizDraft.restart(action);
 }
 
-async function submitQuiz() {
-  if (lastScore !== null || !currentSet || !Array.isArray(currentSet.questions)) return;
+async function submitQuiz(restored = false) {
+  const session = window.PracticeAuth?.session();
+  if (!session || !quizDraft?.canSubmit()) return;
+  if (lastScore !== null || currentSet?.mode !== 'mcq' || !Array.isArray(currentSet.questions)) return;
+  const set = currentSet;
   const total = currentSet.questions.length;
-  const score = currentSet.questions.reduce((sum,q) => sum + (selectedAnswers[q.id] === q.answer ? 1 : 0), 0);
-  lastScore = score;
-  const submitButton = document.getElementById('submit-quiz');
-  if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Đã nộp bài'; }
-  renderQuestions(currentSet, true);
-  const percent = total > 0 ? Math.round(score / total * 100) : 0;
-  const box = document.getElementById('result-box');
-  if (!box) return;
-  box.classList.remove('hidden');
-  clearElement(box);
-  const resultClass = percent >= 80
-    ? 'border-green-300 bg-green-50'
-    : percent >= 50
-      ? 'border-amber-300 bg-amber-50'
-      : 'border-rose-300 bg-rose-50';
-  const message = percent >= 80
-    ? 'Bạn đã nắm khá chắc các kiến thức trong bài luyện này.'
-    : percent >= 50
-      ? 'Ổn nhưng nên xem lại các câu sai và làm lại lần nữa.'
-      : 'Cần ôn lại lý thuyết chương này trước khi vào đề dài.';
-  const result = createElement(
-    'div',
-    `rounded-2xl border-2 ${resultClass} p-6 text-center animate-fade-in`
-  );
-  result.appendChild(createElement('div', 'text-4xl font-black mb-2', `${score}/${total}`));
-  result.appendChild(createElement('div', 'text-lg font-black mb-2', `${percent}% correct`));
-  result.appendChild(createElement('p', 'text-sm text-stone-700', message));
-  box.appendChild(result);
-  box.setAttribute('role', 'status');
-  box.scrollIntoView({behavior:'smooth', block:'center'});
-  const saveOutcome = await saveAttempt(score, total);
-  if (result.isConnected) appendAttemptSaveFeedback(result, saveOutcome);
+  const unanswered = total - Object.keys(selectedAnswers).length;
+  if (!restored && unanswered > 0 && !confirm(`Bạn còn ${unanswered} câu chưa trả lời. Chọn OK để vẫn nộp bài, hoặc Hủy để quay lại làm tiếp.`)) return;
+  const action = async (submission) => {
+    const score = currentSet.questions.reduce((sum,q) => sum + (selectedAnswers[q.id] === q.answer ? 1 : 0), 0);
+    submission?.graded({score, total});
+    if (submission && !submission.replay) recordLearningAttempt('finish', currentSet.id, quizStartedAt);
+    lastScore = score;
+    const submitButton = document.getElementById('submit-quiz');
+    if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Đã nộp bài'; }
+    renderQuestions(currentSet, true);
+    const percent = total > 0 ? Math.round(score / total * 100) : 0;
+    const box = document.getElementById('result-box');
+    if (!box) return;
+    box.classList.remove('hidden');
+    clearElement(box);
+    const resultClass = percent >= 80
+      ? 'border-green-300 bg-green-50'
+      : percent >= 50
+        ? 'border-amber-300 bg-amber-50'
+        : 'border-rose-300 bg-rose-50';
+    const message = percent >= 80
+      ? 'Bạn đã nắm khá chắc các kiến thức trong bài luyện này.'
+      : percent >= 50
+        ? 'Ổn nhưng nên xem lại các câu sai và làm lại lần nữa.'
+        : 'Cần ôn lại lý thuyết chương này trước khi vào đề dài.';
+    const result = createElement(
+      'div',
+      `rounded-2xl border-2 ${resultClass} p-6 text-center animate-fade-in`
+    );
+    result.appendChild(createElement('div', 'text-4xl font-black mb-2', `${score}/${total}`));
+    result.appendChild(createElement('div', 'text-lg font-black mb-2', `${percent}% correct`));
+    result.appendChild(createElement('p', 'text-sm text-stone-700', message));
+    box.appendChild(result);
+    box.setAttribute('role', 'status');
+    box.scrollIntoView({behavior:'smooth', block:'center'});
+    const saveOutcome = submission.replay ? submission.previousOutcome()
+      : submission.beginCloud() ? await saveAttempt(session, set, score, total) : 'failed';
+    submission?.cloud(saveOutcome);
+    if (window.PracticeAuth.session() === session && currentSet === set && box.firstChild === result && result.isConnected) {
+      appendAttemptSaveFeedback(result, saveOutcome);
+    }
+  };
+  return quizDraft.submit(action);
 }
 
 function renderProblemSet(set) {
@@ -690,20 +768,24 @@ function renderProblemSet(set) {
   card.appendChild(solution);
   wrap.appendChild(card);
 }
-function toggleSolution() { document.getElementById('problem-solution')?.classList.toggle('hidden'); }
+function toggleSolution() {
+  if (window.PracticeAuth?.session() && currentSet?.mode === 'problem') {
+    document.getElementById('problem-solution')?.classList.toggle('hidden');
+  }
+}
 
-async function saveAttempt(score,total) {
-  if (!(window.firebase && firebase.auth)) return 'guest';
+async function saveAttempt(session, set, score, total) {
+  if (window.PracticeAuth?.session() !== session) return 'failed';
   const user = firebase.auth().currentUser;
-  if (!user) return 'guest';
+  if (user?.uid !== session.uid) return 'failed';
   if (!(firebase.apps && firebase.apps.length && firebase.firestore)) return 'failed';
 
   try {
     await firebase.firestore().collection('accountingAttempts').add({
       userId: user.uid,
       email: user.email || '',
-      setId: currentSet.id,
-      title: currentSet.title,
+      setId: set.id,
+      title: set.title,
       score,
       total,
       submittedAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -727,7 +809,9 @@ function appendAttemptSaveFeedback(container, outcome) {
     }`,
     saved
       ? 'Kết quả đã được lưu'
-      : 'Không thể lưu kết quả, điểm của bạn vẫn hiển thị trên thiết bị này'
+      : outcome === 'pending'
+        ? 'Chưa xác nhận được việc lưu kết quả. Điểm của bạn vẫn hiển thị trên thiết bị này.'
+        : 'Không thể lưu kết quả, điểm của bạn vẫn hiển thị trên thiết bị này'
   );
   feedback.setAttribute('role', 'status');
   feedback.setAttribute('aria-live', 'polite');
@@ -735,9 +819,52 @@ function appendAttemptSaveFeedback(container, outcome) {
 }
 
 
+function initQuizDraft() {
+  quizDraft = window.QuizDraft.create({
+    requireUid: true,
+    auth: window.PracticeAuth,
+    subject: 'NLKT',
+    capture() {
+      if (!currentSet || currentSet.mode !== 'mcq' || lastScore !== null) return null;
+      return { setId: currentSet.id, version: QuizDraft.version(currentSet),
+        answers: selectedAnswers, startedAt: quizStartedAt, tab: lastTab };
+    },
+    restore(data, completion) {
+      if (!window.PracticeAuth?.session() || !exerciseCatalogReady) return;
+      const set = exerciseSets.find(item => item.id === data.setId && item.mode === 'mcq');
+      if (!set || data.version !== QuizDraft.version(set) || !QuizDraft.validStart(data.startedAt)
+          || !['overview', 'chapter', 'quiz', 'exam'].includes(data.tab)) return false;
+      const answers = QuizDraft.answersFor(set.questions, data.answers);
+      if (!answers) return false;
+      switchMainTab(data.tab);
+      if (!showSet(set.id)) return;
+      lastTab = data.tab;
+      quizStartedAt = data.startedAt;
+      selectedAnswers = answers;
+      renderQuestions(currentSet, false);
+      updateAnsweredCount();
+      if (completion) void submitQuiz(true);
+      return true;
+    },
+    resetView() {
+      currentSet = null;
+      selectedAnswers = Object.create(null);
+      lastScore = null;
+      quizStartedAt = 0;
+      clearElement(document.getElementById('practice-content'));
+      switchMainTab('overview');
+    }
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   renderLocalExerciseSets();
-  loadExerciseSets();
+  initQuizDraft();
+  const catalog = loadExerciseSets().finally(() => {
+    exerciseCatalogReady = true;
+    return quizDraft.restore();
+  });
+  window.PracticeAuth?.connect(quizDraft, () => currentSet?.id, catalog);
 });
 </script>
 </body>

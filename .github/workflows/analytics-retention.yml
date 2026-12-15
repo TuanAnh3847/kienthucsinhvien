@@ -1,0 +1,41 @@
+name: Analytics retention
+on:
+  schedule:
+    - cron: '23 19 * * *'
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: Apply deletions after gate approval
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: analytics-retention
+  cancel-in-progress: false
+jobs:
+  retention:
+    if: vars.RETENTION_WORKFLOW == 'enabled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      RETENTION_FIRST_DATE: ${{ vars.RETENTION_FIRST_DATE }}
+      RETENTION_PROJECT: ${{ vars.RETENTION_PROJECT }}
+      RETENTION_NAMESPACE: ${{ vars.RETENTION_NAMESPACE }}
+      RETENTION_DATABASE_URL: ${{ vars.RETENTION_DATABASE_URL }}
+      RETENTION_API_KEY: ${{ secrets.RETENTION_API_KEY }}
+      RETENTION_EMAIL: ${{ secrets.RETENTION_EMAIL }}
+      RETENTION_PASSWORD: ${{ secrets.RETENTION_PASSWORD }}
+      RETENTION_EXECUTE: ${{ vars.RETENTION_EXECUTE }}
+      APPLY: ${{ github.event_name == 'schedule' || inputs.execute }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Process expired calendar buckets
+        run: |
+          if [ "$APPLY" = true ] && [ "$RETENTION_EXECUTE" = enabled ]; then
+            node docs/retention/run.mjs --execute
+          else
+            node docs/retention/run.mjs
+          fi

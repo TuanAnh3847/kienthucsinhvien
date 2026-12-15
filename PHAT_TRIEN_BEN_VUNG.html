@@ -58,7 +58,18 @@
     .taxonomy{display:grid;gap:.75rem}.tax-row{display:flex;gap:.8rem;align-items:flex-start;border:1px solid #e7e5e4;border-radius:.9rem;padding:.85rem}.tax-num{width:2rem;height:2rem;border-radius:.65rem;background:#0f172a;color:#fff;display:grid;place-items:center;font-weight:900;flex:0 0 auto}.tax-row strong{color:#0f172a}.tax-row p{font-size:.86rem;color:#57534e;margin-top:.25rem;line-height:1.55}
     .quiz-list{display:grid;gap:.65rem}.quiz-row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(170px,230px);gap:.7rem;align-items:center;padding:.75rem;border:1px solid #e7e5e4;border-radius:.9rem;background:#fafaf9}.quiz-row.dual{grid-template-columns:auto minmax(0,1fr) minmax(250px,390px)}.quiz-num{width:2rem;height:2rem;border-radius:.6rem;background:#e2e8f0;color:#334155;display:grid;place-items:center;font-size:.72rem;font-weight:900}.quiz-prompt{font-size:.86rem;color:#334155;line-height:1.45}.quiz-select{width:100%;border:1px solid #cbd5e1;border-radius:.65rem;padding:.55rem .7rem;background:#fff;font-size:.82rem}.dual-selects{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}.quiz-row.correct{border-color:#86efac;background:#f0fdf4}.quiz-row.wrong{border-color:#fda4af;background:#fff1f2}.quiz-actions{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin-top:.35rem}.action-btn,.ghost-btn{border-radius:.7rem;padding:.58rem .85rem;font-weight:850;font-size:.82rem}.action-btn{background:#0f766e;color:#fff}.action-btn:hover{background:#115e59}.ghost-btn{background:#f1f5f9;color:#475569}.ghost-btn:hover{background:#e2e8f0}.quiz-result{font-size:.82rem;font-weight:800;color:#475569}
     .recognition-grid{display:grid;gap:.65rem}.recognition{border:1px solid #d6d3d1;border-radius:.8rem;padding:.75rem;text-align:left;font-size:.86rem;background:#fff;transition:.2s}.recognition[aria-pressed="true"]{background:#ecfdf5;border-color:#34d399;color:#065f46;box-shadow:inset 0 0 0 1px #34d399}
-    .flash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.8rem}.flashcard{min-height:150px;border:1px solid #d6d3d1;border-radius:1rem;padding:1rem;background:linear-gradient(145deg,#fff,#fafaf9);text-align:left;position:relative;overflow:hidden}.flash-front,.flash-back{display:flex;flex-direction:column;gap:.5rem}.flash-back{display:none}.flashcard.flipped .flash-front{display:none}.flashcard.flipped .flash-back{display:flex}.flash-label{font-size:.66rem;text-transform:uppercase;letter-spacing:.08em;font-weight:900;color:#0f766e}.flashcard strong{font-size:1rem;color:#0f172a}.flashcard .flash-back{font-size:.86rem;color:#44403c;line-height:1.55}
+    .flash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.8rem}.flashcard{min-height:150px;border:1px solid #d6d3d1;border-radius:1rem;padding:1rem;background:linear-gradient(145deg,#fff,#fafaf9);text-align:left;position:relative;perspective:900px}
+    .flashcard-inner{display:grid;align-items:center;min-width:0;transform-style:preserve-3d;transition:transform 350ms ease-in-out}
+    .flashcard.flipped .flashcard-inner{transform:rotateY(180deg)}
+    .flashcard-inner > :is(.flash-front,.flash-back){grid-area:1 / 1;min-width:0;display:flex;flex-direction:column;gap:.5rem;overflow-wrap:anywhere;backface-visibility:hidden}
+    .flashcard-inner > .flash-back{transform:rotateY(180deg)}
+    @media (prefers-reduced-motion: reduce){.flashcard .flashcard-inner{transition:none}}
+    @media print{
+      .flashcard{perspective:none;break-inside:avoid}
+      .flashcard .flashcard-inner,.flashcard.flipped .flashcard-inner{transform:none;transition:none;gap:.75rem}
+      .flashcard-inner > :is(.flash-front,.flash-back){grid-area:auto;transform:none;backface-visibility:visible}
+    }
+    .flashcard strong{font-size:1rem;color:#0f172a}.flashcard .flash-back{font-size:.86rem;color:#44403c;line-height:1.55}
     .qa{border:1px solid #e7e5e4;border-radius:.8rem;background:#fff}.qa summary{cursor:pointer;padding:.85rem 1rem;font-weight:800;color:#334155}.qa-answer{padding:0 1rem .95rem;color:#57534e;font-size:.88rem;line-height:1.6}
     .mindmap{border:1px solid #dbeafe;background:linear-gradient(135deg,#eff6ff,#fff,#ecfdf5);border-radius:1rem;padding:1rem}.mindmap details{border-left:3px solid #94a3b8;padding-left:.75rem;margin:.6rem 0}.mindmap summary{cursor:pointer;font-weight:850;color:#0f172a}.mindmap .branch{margin:.45rem 0 0 1rem;color:#57534e;font-size:.86rem;line-height:1.6}
     .stat-grid{display:grid;gap:.8rem}.stat{border-radius:1rem;padding:1.1rem;text-align:center;border:1px solid #bae6fd;background:#ecfeff}.stat strong{font-size:1.4rem;color:#0e7490;display:block}.stat span{font-size:.8rem;color:#475569}
@@ -74,8 +85,30 @@
     @media(max-width:900px){.tab-content,.learn-section,.grid-2,.grid-3,.grid-4{min-width:0;max-width:100%}.grid-2>*,.grid-3>*,.grid-4>*{min-width:0;overflow-wrap:anywhere}}
     @media(max-width:640px){.course-intro{margin-bottom:2.25rem}.course-intro-subtitle{font-size:.98rem}.study-guide{margin-top:1.5rem;padding:1rem}.chapter-objective{font-size:.875rem}.learn-section{border-radius:1rem}.quiz-row,.quiz-row.dual{grid-template-columns:auto 1fr}.quiz-row .quiz-select,.dual-selects{grid-column:2}.dual-selects{grid-template-columns:1fr}.flow-arrow{transform:rotate(90deg);justify-content:center}.flow{flex-direction:column}.flow-node{min-width:0}.course-map-fab{right:.7rem;bottom:.7rem;padding:.6rem .8rem}.goal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media print{#edu-header,#welcome-modal,.no-print,.course-map-fab,.map-modal{display:none!important}.tab-content{display:block!important}.course-intro{margin-bottom:2rem}body{background:#fff!important}main{max-width:none!important;padding:0!important}.learn-section{break-inside:avoid;box-shadow:none}}
-  </style>
+    .quiz-actions > .action-btn,
+    .quiz-actions > .ghost-btn {
+      border-radius:9px;
+    }
+    .quiz-actions > .ghost-btn {
+      background:#f0fdfa;
+      color:#115e59;
+      box-shadow:inset 0 0 0 1px #99d8cf;
+    }
+    .quiz-actions > .ghost-btn:hover { background:#ccfbf1; }
+    .quiz-actions > .action-btn:focus-visible,
+    .quiz-actions > .ghost-btn:focus-visible { outline:2px solid #0f766e; outline-offset:2px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .quiz-actions > .action-btn,
+      .quiz-actions > .ghost-btn { transition:background-color 150ms, color 150ms; }
+    }
+</style>
 <link rel="stylesheet" href="/reading.css">
+<style>
+  .tax-row > .tax-num {
+    background:transparent;
+    color:#0f766e;
+  }
+</style>
 <script defer src="/reading.js"></script>
 </head>
 <body class="edu-study-page bg-stone-50 text-slate-800 font-sans antialiased leading-relaxed">
@@ -213,31 +246,31 @@
 
  <section class="learn-section"><div class="section-head"><div class="section-kicker">Ôn nhanh</div><h3>Mindmap & Flashcards</h3></div>
  <div class="mindmap"><details open><summary>Sustainable Development</summary><div class="branch"><details><summary>Origins / framing</summary><div class="branch">Economic growth · Economic development · Limits of GDP</div></details><details><summary>Definition</summary><div class="branch">Present needs · Future generations · Short-term vs long-term</div></details><details><summary>Measurement</summary><div class="branch">Economic indicators · Social indicators · Environmental indicators</div></details><details><summary>Goals</summary><div class="branch">Poverty reduction · Social equity · Responsible resource use · Ecosystem protection · Inclusive governance</div></details><details><summary>Pillars</summary><div class="branch">Economic · Social · Environmental</div></details><details><summary>Principles</summary><div class="branch">Intergenerational equity · Integration · Equity · Participation/inclusiveness · Global nature</div></details></div></details></div>
- <div class="mt-5"><div class="flash-grid"><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <div class="mt-5"><div class="flash-grid"><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Economic growth</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Quantitative change involving output and income.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Quantitative change involving output and income.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Economic development</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Qualitative development involving equity, environment, and institutions.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Qualitative development involving equity, environment, and institutions.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Sustainable development</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Meet present needs without compromising future generations’ ability to meet their needs.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Meet present needs without compromising future generations’ ability to meet their needs.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Three pillars</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Economic, Social, Environmental.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Economic, Social, Environmental.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Economic pillar</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Growth, efficiency, employment.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Growth, efficiency, employment.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Social pillar</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Equity, welfare, opportunity.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Equity, welfare, opportunity.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Environmental pillar</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Conservation, emissions reduction, biodiversity.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Conservation, emissions reduction, biodiversity.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Intergenerational equity</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Một trong năm nguyên tắc phát triển bền vững.</span></span>
- </button></div></div>
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Một trong năm nguyên tắc phát triển bền vững.</span></span>
+ </span></button></div></div>
  <div class="mt-5"><div class="space-y-3"><details class="qa"><summary>Unemployment rate, poverty rate và clean-technology investment share thuộc domain nào?</summary><div class="qa-answer">Economic indicators.</div></details><details class="qa"><summary>Khác biệt cốt lõi giữa growth và development?</summary><div class="qa-answer">Growth là quantitative (output/income); development là qualitative (equity/environment/institutions).</div></details><details class="qa"><summary>Vì sao GDP alone chưa đủ?</summary><div class="qa-answer">GDP có thể bỏ qua welfare, equality và environment; sustainable development cần đánh giá đa chiều economic–social–environmental.</div></details><details class="qa"><summary>PM2.5 / Gender equality / Unemployment rate lần lượt thuộc đâu?</summary><div class="qa-answer">Environmental / Social / Economic.</div></details></div></div>
  </section>
  </div>
@@ -302,28 +335,28 @@
 
  <section class="learn-section"><div class="section-head"><div class="section-kicker">Ôn nhanh</div><h3>Mindmap, flashcards & quick checks</h3></div>
  <div class="mindmap"><details open><summary>Sustainable Development — Challenges & Opportunities</summary><div class="branch"><details><summary>Challenges</summary><div class="branch">Climate change · Resource depletion · Socioeconomic inequality · Poverty → multidimensional poverty → 6 dimensions</div></details><details><summary>Opportunities</summary><div class="branch">Green technology / renewable energy · Circular / green economy · International cooperation / knowledge sharing</div></details></div></details></div>
- <div class="mt-5"><div class="flash-grid"><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <div class="mt-5"><div class="flash-grid"><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Four challenges</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Climate change; resource depletion; socioeconomic inequality; poverty.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Climate change; resource depletion; socioeconomic inequality; poverty.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Climate-change causes named</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Greenhouse gases from fossil-fuel combustion and deforestation.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Greenhouse gases from fossil-fuel combustion and deforestation.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Resource depletion</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Overexploitation of forests, minerals, freshwater; ecological imbalance.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Overexploitation of forests, minerals, freshwater; ecological imbalance.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Multidimensional poverty</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Not only lack of money; includes 6 listed deprivation dimensions.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Not only lack of money; includes 6 listed deprivation dimensions.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Circular economy</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Recycle, reuse, reduce waste.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Recycle, reuse, reduce waste.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Green economy</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Growth + resource efficiency + equity.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Growth + resource efficiency + equity.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>International cooperation areas</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Finance, technology, policy.</span></span>
- </button></div></div>
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Finance, technology, policy.</span></span>
+ </span></button></div></div>
  <div class="mt-5"><div class="space-y-3"><details class="qa"><summary>Reduced freshwater availability do overuse of natural resources thuộc challenge nào?</summary><div class="qa-answer">Resource depletion.</div></details><details class="qa"><summary>Vì sao poverty được coi là multidimensional?</summary><div class="qa-answer">Vì thiếu hụt có thể xuất hiện ở education, healthcare, housing, clean water, living conditions, social participation — không chỉ income.</div></details><details class="qa"><summary>“Recycle, reuse, reduce waste” thuộc opportunity nào?</summary><div class="qa-answer">Circular economy.</div></details><details class="qa"><summary>Vì sao hợp tác quốc tế quan trọng?</summary><div class="qa-answer">Global problems require global solutions; cooperation có thể qua finance, technology, policy và knowledge sharing.</div></details></div></div>
  </section>
  </div>
@@ -473,37 +506,37 @@
 
  <section class="learn-section"><div class="section-head"><div class="section-kicker">Ôn nhanh</div><h3>Mindmap, flashcards & quick checks</h3></div>
  <div class="mindmap"><details open><summary>Sustainable Development Process</summary><div class="branch"><details><summary>Individuals</summary><div class="branch">Contributions · Barriers · Conditions</div></details><details><summary>Communities</summary><div class="branch">Role · 4 forms · Challenges · Conditions</div></details><details><summary>Government</summary><div class="branch">Policy / Strategy · Principles · 4 roles · 4 instrument categories · Challenges · Success conditions</div></details><details><summary>International organizations / NGOs</summary><div class="branch">Contributions · Limitations · Enabling conditions</div></details></div></details></div>
- <div class="mt-5"><div class="flash-grid"><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <div class="mt-5"><div class="flash-grid"><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Individual — Economy</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Responsible consumption; green entrepreneurship.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Responsible consumption; green entrepreneurship.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Individual — Society</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Community engagement; promoting equity.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Community engagement; promoting equity.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Individual — Environment</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Waste reduction; energy saving; resource protection.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Waste reduction; energy saving; resource protection.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Four community forms</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Monitoring; Management; Direct Actions; Collaboration with Government/Businesses.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Monitoring; Management; Direct Actions; Collaboration with Government/Businesses.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Sustainable Development Policy</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>State regulations/measures/programs balancing the 3 pillars.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>State regulations/measures/programs balancing the 3 pillars.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Sustainable Development Strategy</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Long-term national orientation addressing current and future challenges.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Long-term national orientation addressing current and future challenges.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Four government roles</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Visionary/Strategist; Coordinator; Monitor/Enforcer; Resource Mobilizer.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Visionary/Strategist; Coordinator; Monitor/Enforcer; Resource Mobilizer.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Four policy instruments</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Legislation; National Plans & Strategies; Economic Instruments; Communication & Education Tools.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Legislation; National Plans & Strategies; Economic Instruments; Communication & Education Tools.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Precautionary principle</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Prevent pollution before treating damage.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Prevent pollution before treating damage.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Polluter pays principle</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Those causing environmental harm bear the cost.</span></span>
- </button></div></div>
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Those causing environmental harm bear the cost.</span></span>
+ </span></button></div></div>
  <div class="mt-5"><div class="space-y-3"><details class="qa"><summary>Observing resource exploitation and reporting environmental violations là form nào?</summary><div class="qa-answer">Participatory Monitoring.</div></details><details class="qa"><summary>Environmental taxes thuộc policy-instrument category nào?</summary><div class="qa-answer">Economic Instruments.</div></details><details class="qa"><summary>Securing finance, technology and international cooperation tương ứng government role nào?</summary><div class="qa-answer">Resource Mobilizer.</div></details><details class="qa"><summary>Vì sao international organizations/NGOs có thể complement government roles?</summary><div class="qa-answer">Các hình thức hỗ trợ gồm kỹ thuật, tài chính, giám sát, chuyển giao tri thức/công nghệ/tài chính xanh và bổ sung năng lực thực thi còn hạn chế.</div></details></div></div>
  </section>
  </div>
@@ -588,28 +621,28 @@
 
  <section class="learn-section"><div class="section-head"><div class="section-kicker">Ôn nhanh</div><h3>Mindmap, flashcards & quick checks</h3></div>
  <div class="mindmap"><details open><summary>International Cooperation Pathway</summary><div class="branch"><details><summary>State</summary><div class="branch">Negotiate · Sign · Implement · Coordinate · Receive support · Balance national/global priorities</div></details><details><summary>IFIs</summary><div class="branch">Funding · Technical assistance · Macroeconomic surveillance · 5 functions · Difficulties · Conditions</div></details><details><summary>International commitments</summary><div class="branch">Domesticate · Implement · Mobilize · Monitor/report/transparency</div></details><details><summary>Conflict management</summary><div class="branch">Crisis · Conflict · Compromise · State mediation · Innovation possibility</div></details></div></details></div>
- <div class="mt-5"><div class="flash-grid"><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <div class="mt-5"><div class="flash-grid"><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>IFI — định nghĩa trọng tâm</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Global/regional financial organization providing funding, technical assistance, macroeconomic surveillance.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Global/regional financial organization providing funding, technical assistance, macroeconomic surveillance.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>IFI examples named</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>WB, IMF, ADB, OECD, Green Climate Fund.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>WB, IMF, ADB, OECD, Green Climate Fund.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Four implementation steps</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Domesticate → Implement → Mobilize → Monitor/report/transparency.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Domesticate → Implement → Mobilize → Monitor/report/transparency.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Crisis</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Severe development imbalance affecting stability/livelihoods.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Severe development imbalance affecting stability/livelihoods.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Conflict</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Clash of interests among actors.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Clash of interests among actors.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Compromise</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Balanced solution reconciling differing interests for long-term sustainability.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Balanced solution reconciling differing interests for long-term sustainability.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>State role</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Negotiate/sign/implement commitments; coordinate; receive support; balance national/global priorities.</span></span>
- </button></div></div>
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Negotiate/sign/implement commitments; coordinate; receive support; balance national/global priorities.</span></span>
+ </span></button></div></div>
  <div class="mt-5"><div class="space-y-3"><details class="qa"><summary>Order the four implementation steps.</summary><div class="qa-answer">Domesticate → Implement → Mobilize resources → Monitor/report/transparency.</div></details><details class="qa"><summary>Investor–government–local community interest clash là concept nào?</summary><div class="qa-answer">Conflict.</div></details><details class="qa"><summary>Nêu một IFI difficulty.</summary><div class="qa-answer">Strict policy/loan conditions; dependency/public-debt burden; hoặc inequitable resource allocation/access.</div></details><details class="qa"><summary>Vì sao compromise cần thiết?</summary><div class="qa-answer">Không có perfect solution; sustainability không tuyến tính và các lợi ích economic/social/environmental cần được cân bằng chiến lược.</div></details></div></div>
  </section>
  </div>
@@ -661,7 +694,7 @@
 
  <section class="learn-section"><div class="section-head"><div class="section-kicker">Sơ đồ 17 mục tiêu</div><h3>17 SDG Learning Grid</h3><p class="section-desc">Bấm từng ô để xem nội dung mục tiêu tương ứng.</p></div><div class="goal-grid"><div class="goal-tile"><strong>01</strong><span>No Poverty</span></div><div class="goal-tile"><strong>02</strong><span>Zero Hunger</span></div><div class="goal-tile"><strong>03</strong><span>Good Health and Well-being</span></div><div class="goal-tile"><strong>04</strong><span>Quality Education</span></div><div class="goal-tile"><strong>05</strong><span>Gender Equality</span></div><div class="goal-tile"><strong>06</strong><span>Clean Water and Sanitation</span></div><div class="goal-tile"><strong>07</strong><span>Affordable and Clean Energy</span></div><div class="goal-tile"><strong>08</strong><span>Decent Work and Economic Growth</span></div><div class="goal-tile"><strong>09</strong><span>Industry, Innovation and Infrastructure</span></div><div class="goal-tile"><strong>10</strong><span>Reduced Inequalities</span></div><div class="goal-tile"><strong>11</strong><span>Sustainable Cities and Communities</span></div><div class="goal-tile"><strong>12</strong><span>Responsible Consumption and Production</span></div><div class="goal-tile"><strong>13</strong><span>Climate Action</span></div><div class="goal-tile"><strong>14</strong><span>Life Below Water</span></div><div class="goal-tile"><strong>15</strong><span>Life on Land</span></div><div class="goal-tile"><strong>16</strong><span>Peace, Justice and Strong Institutions</span></div><div class="goal-tile"><strong>17</strong><span>Partnerships for the Goals</span></div></div></section>
 
- <section class="learn-section"><div class="section-head"><div class="section-kicker">Các nội dung cần nhớ</div><h3>17 mục tiêu quốc gia đến năm 2030</h3><p class="section-desc">Đọc lần lượt 17 mục tiêu và tự nêu ý nghĩa của từng mục.</p></div><div class="national-list"><div class="national-item"><b>1</b><span>Chấm dứt mọi hình thức nghèo ở mọi nơi.</span></div><div class="national-item"><b>2</b><span>Xóa đói, bảo đảm an ninh lương thực, cải thiện dinh dưỡng và thúc đẩy nông nghiệp bền vững.</span></div><div class="national-item"><b>3</b><span>Bảo đảm cuộc sống khỏe mạnh và phúc lợi cho mọi độ tuổi.</span></div><div class="national-item"><b>4</b><span>Đảm bảo giáo dục chất lượng, công bằng và học tập suốt đời.</span></div><div class="national-item"><b>5</b><span>Bình đẳng giới, tăng quyền cho phụ nữ và trẻ em gái.</span></div><div class="national-item"><b>6</b><span>Quản lý tài nguyên nước và hệ thống vệ sinh bền vững.</span></div><div class="national-item"><b>7</b><span>Năng lượng bền vững, tin cậy, chi phí phù hợp.</span></div><div class="national-item"><b>8</b><span>Tăng trưởng kinh tế bền vững, tạo việc làm tốt và năng suất.</span></div><div class="national-item"><b>9</b><span>Cơ sở hạ tầng kiên cố, công nghiệp hóa bao trùm, đổi mới sáng tạo.</span></div><div class="national-item"><b>10</b><span>Giảm bất bình đẳng trong xã hội.</span></div><div class="national-item"><b>11</b><span>Đô thị và nông thôn bền vững, an toàn và thịnh vượng theo vùng.</span></div><div class="national-item"><b>12</b><span>Sản xuất và tiêu dùng bền vững.</span></div><div class="national-item"><b>13</b><span>Ứng phó hiệu quả với biến đổi khí hậu và thiên tai.</span></div><div class="national-item"><b>14</b><span>Bảo tồn và sử dụng biển, đại dương bền vững.</span></div><div class="national-item"><b>15</b><span>Bảo vệ rừng, đa dạng sinh học, đất đai và sinh thái.</span></div><div class="national-item"><b>16</b><span>Xây dựng xã hội công bằng, thể chế hiệu quả, tiếp cận công lý cho mọi người.</span></div><div class="national-item"><b>17</b><span>Tăng cường hợp tác toàn cầu vì phát triển bền vững.</span></div></div>
+ <section class="learn-section">
  <div class="mt-6"><div class="section-head"><div class="section-kicker">Interactive</div><h3>17 National Goals Review</h3><p class="section-desc">Chọn một số để reveal nguyên văn mục tiêu tương ứng.</p></div><div id="national-goal-grid" class="goal-grid"><button type="button" class="goal-tile" onclick="showNationalGoal(0,this)"><strong>01</strong><span>Mục tiêu 1</span></button><button type="button" class="goal-tile" onclick="showNationalGoal(1,this)"><strong>02</strong><span>Mục tiêu 2</span></button><button type="button" class="goal-tile" onclick="showNationalGoal(2,this)"><strong>03</strong><span>Mục tiêu 3</span></button><button type="button" class="goal-tile" onclick="showNationalGoal(3,this)"><strong>04</strong><span>Mục tiêu 4</span></button><button type="button" class="goal-tile" onclick="showNationalGoal(4,this)"><strong>05</strong><span>Mục tiêu 5</span></button><button type="button" class="goal-tile" onclick="showNationalGoal(5,this)"><strong>06</strong><span>Mục tiêu 6</span></button><button type="button" class="goal-tile" onclick="showNationalGoal(6,this)"><strong>07</strong><span>Mục tiêu 7</span></button><button type="button" class="goal-tile" onclick="showNationalGoal(7,this)"><strong>08</strong><span>Mục tiêu 8</span></button><button type="button" class="goal-tile" onclick="showNationalGoal(8,this)"><strong>09</strong><span>Mục tiêu 9</span></button><button type="button" class="goal-tile" onclick="showNationalGoal(9,this)"><strong>10</strong><span>Mục tiêu 10</span></button><button type="button" class="goal-tile" onclick="showNationalGoal(10,this)"><strong>11</strong><span>Mục tiêu 11</span></button><button type="button" class="goal-tile" onclick="showNationalGoal(11,this)"><strong>12</strong><span>Mục tiêu 12</span></button><button type="button" class="goal-tile" onclick="showNationalGoal(12,this)"><strong>13</strong><span>Mục tiêu 13</span></button><button type="button" class="goal-tile" onclick="showNationalGoal(13,this)"><strong>14</strong><span>Mục tiêu 14</span></button><button type="button" class="goal-tile" onclick="showNationalGoal(14,this)"><strong>15</strong><span>Mục tiêu 15</span></button><button type="button" class="goal-tile" onclick="showNationalGoal(15,this)"><strong>16</strong><span>Mục tiêu 16</span></button><button type="button" class="goal-tile" onclick="showNationalGoal(16,this)"><strong>17</strong><span>Mục tiêu 17</span></button></div><div id="national-goal-detail" class="goal-detail">Chọn một mục tiêu để xem nội dung nguyên văn.</div></div>
 
  </section>
@@ -694,28 +727,28 @@
 
  <section class="learn-section"><div class="section-head"><div class="section-kicker">Ôn nhanh</div><h3>Mindmap, flashcards & quick checks</h3></div>
  <div class="mindmap"><details open><summary>Vietnam SDG Implementation</summary><div class="branch"><details><summary>National SDG framing</summary><div class="branch">Agenda 2030 contextualization · Socio-economic strategy · 3 challenges</div></details><details><summary>Agenda / policy</summary><div class="branch">Agenda 21 · National action plan · Related strategies</div></details><details><summary>Implementation principles</summary><div class="branch">3 principles</div></details><details><summary>Implementation mechanism</summary><div class="branch">National SDG Steering Committee · Ministry of Planning & Investment · Inter-sector coordination</div></details><details><summary>Results / solutions</summary><div class="branch">Achievements · Limitations · 5 priority solution groups</div></details><details><summary>Ví dụ</summary><div class="branch">Green transport transition</div></details><details><summary>Review</summary><div class="branch">17 national goals to 2030</div></details></div></details></div>
- <div class="mt-5"><div class="flash-grid"><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <div class="mt-5"><div class="flash-grid"><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Chương trình Nghị sự 21 của Việt Nam</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Mốc tham khảo: 2004; thuộc nền tảng/chính sách được chapter nêu.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Mốc tham khảo: 2004; thuộc nền tảng/chính sách được chapter nêu.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Quyết định 622/QĐ-TTg</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Kế hoạch hành động quốc gia thực hiện Chương trình Nghị sự 2030; mốc tham khảo 2017.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Kế hoạch hành động quốc gia thực hiện Chương trình Nghị sự 2030; mốc tham khảo 2017.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>“Không ai bị bỏ lại phía sau”</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Một trong ba implementation principles.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Một trong ba implementation principles.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Cơ chế thực hiện</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Ban Chỉ đạo quốc gia về SDGs; Bộ Kế hoạch & Đầu tư; phối hợp liên ngành với cộng đồng/doanh nghiệp/NGO.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Ban Chỉ đạo quốc gia về SDGs; Bộ Kế hoạch & Đầu tư; phối hợp liên ngành với cộng đồng/doanh nghiệp/NGO.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Thành tựu / hạn chế / giải pháp</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Ba phần: thành tựu, hạn chế và giải pháp trong thực hiện SDGs tại Việt Nam.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Ba phần: thành tựu, hạn chế và giải pháp trong thực hiện SDGs tại Việt Nam.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>Quyết định 876/QĐ-TTg</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Ví dụ về chuyển đổi giao thông xanh; mốc tham khảo 2022.</span></span>
- </button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false">
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Ví dụ về chuyển đổi giao thông xanh; mốc tham khảo 2022.</span></span>
+ </span></button><button type="button" class="flashcard" onclick="flipCard(this)" aria-expanded="false"><span class="flashcard-inner">
  <span class="flash-front"><span class="flash-label">Nhấn để lật</span><strong>17 mục tiêu quốc gia</strong></span>
- <span class="flash-back"><span class="flash-label">Ghi nhớ</span><span>Phải giữ đúng đủ 17 mục tiêu.</span></span>
- </button></div></div>
+ <span class="flash-back" aria-hidden="true"><span class="flash-label">Ghi nhớ</span><span>Phải giữ đúng đủ 17 mục tiêu.</span></span>
+ </span></button></div></div>
  <div class="mt-5"><div class="space-y-3"><details class="qa"><summary>Quyết định nào gắn với Kế hoạch hành động quốc gia thực hiện Chương trình Nghị sự 2030?</summary><div class="qa-answer">Quyết định 622/QĐ-TTg.</div></details><details class="qa"><summary>Cơ quan/bộ nào được mô tả là tham mưu và phối hợp lồng ghép SDGs vào kế hoạch hằng năm và 5 năm?</summary><div class="qa-answer">Bộ Kế hoạch & Đầu tư.</div></details><details class="qa"><summary>Khu vực nào được Chapter 5 nêu là bị đe dọa bởi biến đổi khí hậu?</summary><div class="qa-answer">Đồng bằng sông Cửu Long.</div></details><details class="qa"><summary>Nêu hai thách thức chuyển đổi xe điện đã nêu.</summary><div class="qa-answer">Bất kỳ hai trong số: thiếu trạm sạc; giá xe điện cao; nguồn điện chủ yếu từ than; thiếu ưu đãi đồng bộ; thói quen/tâm lý người tiêu dùng.</div></details></div></div>
  </section>
  </div>
@@ -741,7 +774,12 @@
     const NATIONAL_GOALS = ["Chấm dứt mọi hình thức nghèo ở mọi nơi.", "Xóa đói, bảo đảm an ninh lương thực, cải thiện dinh dưỡng và thúc đẩy nông nghiệp bền vững.", "Bảo đảm cuộc sống khỏe mạnh và phúc lợi cho mọi độ tuổi.", "Đảm bảo giáo dục chất lượng, công bằng và học tập suốt đời.", "Bình đẳng giới, tăng quyền cho phụ nữ và trẻ em gái.", "Quản lý tài nguyên nước và hệ thống vệ sinh bền vững.", "Năng lượng bền vững, tin cậy, chi phí phù hợp.", "Tăng trưởng kinh tế bền vững, tạo việc làm tốt và năng suất.", "Cơ sở hạ tầng kiên cố, công nghiệp hóa bao trùm, đổi mới sáng tạo.", "Giảm bất bình đẳng trong xã hội.", "Đô thị và nông thôn bền vững, an toàn và thịnh vượng theo vùng.", "Sản xuất và tiêu dùng bền vững.", "Ứng phó hiệu quả với biến đổi khí hậu và thiên tai.", "Bảo tồn và sử dụng biển, đại dương bền vững.", "Bảo vệ rừng, đa dạng sinh học, đất đai và sinh thái.", "Xây dựng xã hội công bằng, thể chế hiệu quả, tiếp cận công lý cho mọi người.", "Tăng cường hợp tác toàn cầu vì phát triển bền vững."];
     // Chapter scrolling is owned by the shared header.
 
-    function flipCard(btn){btn.classList.toggle('flipped');btn.setAttribute('aria-expanded',btn.classList.contains('flipped')?'true':'false');}
+    function flipCard(btn) {
+      const flipped = btn.classList.toggle('flipped');
+      btn.setAttribute('aria-expanded', String(flipped));
+      btn.querySelector('.flash-front').setAttribute('aria-hidden', String(flipped));
+      btn.querySelector('.flash-back').setAttribute('aria-hidden', String(!flipped));
+    }
     function toggleReveal(id,btn){const el=document.getElementById(id);if(!el)return;el.classList.toggle('hidden');btn.textContent=el.classList.contains('hidden')?'Mở bảng so sánh chi tiết':'Ẩn bảng so sánh';}
     function checkSelectQuiz(id){const box=document.getElementById(id);if(!box)return;const rows=[...box.querySelectorAll('.quiz-row')];let score=0;rows.forEach(r=>{const s=r.querySelector('.quiz-select');const ok=s&&s.value===r.dataset.correct;r.classList.toggle('correct',ok);r.classList.toggle('wrong',!ok);if(ok)score++;});const out=box.querySelector('.quiz-result');if(out)out.textContent=`${score}/${rows.length} chính xác`;}
     function resetSelectQuiz(id){const box=document.getElementById(id);if(!box)return;box.querySelectorAll('.quiz-select').forEach(s=>s.value='');box.querySelectorAll('.quiz-row').forEach(r=>r.classList.remove('correct','wrong'));const out=box.querySelector('.quiz-result');if(out)out.textContent='';}

@@ -271,7 +271,10 @@
       .study-flip-inner { transform:none !important; }
       .study-flip-face { position:relative; transform:none !important; min-height:auto; margin-bottom:.5rem; }
     }
-  </style>
+    @media (prefers-reduced-motion: reduce) {
+      .study-flip .study-flip-inner { transition: none; }
+    }
+</style>
 <link rel="stylesheet" href="/reading.css">
 <script defer src="/reading.js"></script>
 </head>

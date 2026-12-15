@@ -72,6 +72,80 @@
     @media print{#edu-header,#welcome-modal,.no-print{display:none!important}.tab-content{display:block!important}.course-intro{margin-bottom:2rem}body{background:#fff!important}main{max-width:none!important;padding:0!important}.interaction button,.interaction input,.interaction select{display:none!important}}
   </style>
 <link rel="stylesheet" href="/reading.css">
+ <style>
+    /* NLKT-only presentation overrides; retain shared typography and interactions. */
+    body.edu-study-page.edu-route-NLKT .section-head > .section-num {
+      background:transparent;
+      color:#0f766e;
+    }
+    #assumption-flashcards {
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:center;
+      align-items:flex-start;
+      gap:.75rem;
+      max-inline-size:62.25rem;
+      margin-inline:auto;
+    }
+    #assumption-flashcards > .flip-card-local {
+      flex:0 1 15rem;
+      min-inline-size:0;
+      min-height:0;
+    }
+    #assumption-flashcards .flip-inner-local {
+      min-height:0;
+    }
+    /* Both faces share a grid cell, so the taller face sizes the card before it flips. */
+    #assumption-flashcards .flip-face {
+      min-height:92px;
+      padding:10px 12px;
+      overflow-wrap:anywhere;
+    }
+    @media (max-width:540px) {
+      #assumption-flashcards > .flip-card-local {
+        flex-basis:20rem;
+      }
+    }
+    @media (min-width:1025px) {
+      #assumption-flashcards { align-items:stretch; }
+      #assumption-flashcards > .flip-card-local { display:flex; }
+    }
+    #ch1 .learn-section:has(> .interaction > #ch1-mcq) {
+      max-width:50rem;
+      margin-inline:auto;
+    }
+    #ch1-mcq .learning-card,
+    #ch1-mcq .choice {
+      overflow-wrap:anywhere;
+    }
+ </style>
+ <style>
+    @media (min-width:641px) {
+      #inventory-timeline > .flow-strip {
+        display:grid;
+        grid-template-columns:repeat(3,minmax(0,1fr) 1.5rem) minmax(0,1fr);
+        overflow:visible;
+      }
+      #inventory-timeline .flow-step {
+        min-width:0;
+        overflow-wrap:anywhere;
+      }
+      /* The first four steps flow right, then the last three flow left. */
+      #inventory-timeline .flow-arrow:nth-child(8) {
+        grid-area:2 / 7;
+        justify-self:center;
+        transform:rotate(90deg);
+      }
+      #inventory-timeline .flow-step:nth-child(9) { grid-area:3 / 7; }
+      #inventory-timeline .flow-arrow:nth-child(10) { grid-area:3 / 6; }
+      #inventory-timeline .flow-step:nth-child(11) { grid-area:3 / 5; }
+      #inventory-timeline .flow-arrow:nth-child(12) { grid-area:3 / 4; }
+      #inventory-timeline .flow-step:nth-child(13) { grid-area:3 / 3; }
+      #inventory-timeline .flow-arrow:is(:nth-child(10),:nth-child(12)) {
+        transform:rotate(180deg);
+      }
+    }
+ </style>
 <script defer src="/reading.js"></script>
 </head>
 <body class="edu-study-page bg-stone-50 text-slate-800 font-sans antialiased leading-relaxed">

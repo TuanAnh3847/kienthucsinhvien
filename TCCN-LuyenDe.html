@@ -18,9 +18,11 @@
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script src="https://cdn.tailwindcss.com"></script>
+<script defer src="/practice-auth.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script defer src="/quiz-draft.js"></script>
 <script defer src="auth.js"></script>
 <style>
 ::-webkit-scrollbar { width: 8px; }
@@ -42,6 +44,22 @@
 .pill { border:1px solid #ccfbf1; background:#f0fdfa; color:#0f766e; }
 .progress-bar { transition: width .25s ease; }
 .question-card { scroll-margin-top: 96px; }
+    #practice-content .sticky button:is([onclick="submitSession(false)"], [onclick="finishStudySession()"]),
+    #practice-content .sticky button[onclick="restartCurrentSession()"] {
+      border-radius:9px;
+      transition:background-color 150ms;
+    }
+    #practice-content .sticky button:is([onclick="submitSession(false)"], [onclick="finishStudySession()"]):hover:not(:disabled) { background-color:#115e59; }
+    @media (prefers-reduced-motion: reduce) {
+      #practice-content .sticky button:is([onclick="submitSession(false)"], [onclick="finishStudySession()"]),
+      #practice-content .sticky button[onclick="restartCurrentSession()"] { transition:none; }
+    }
+    #practice-content .quiz-question-number {
+        background: #EAF4FF;
+        color: #315D7D;
+        border: 1px solid #D3E5F8;
+        font-weight: 500;
+    }
 </style>
     <link rel="stylesheet" href="/shared.css">
 <link rel="stylesheet" href="/reading.css">
@@ -3196,8 +3214,9 @@ let remainingSeconds = 0;
 let lastTab = 'overview';
 let sessionSubmitted = false;
 let deadline = 0;
+let quizDraft = null;
 const memoryStorage = new Map();
-let storageUnavailable = false;
+const unsavedHistory = new Set();
 const STORAGE_WRONG = 'edu_tccn_wrong_ids_v1';
 const STORAGE_ATTEMPTS = 'edu_tccn_attempts_v1';
 
@@ -3208,24 +3227,51 @@ function deduplicateQuestions(questions) {
   return questions.filter(q => { const key = q.question.trim().toLowerCase(); if (seen.has(key)) return false; seen.add(key); return true; });
 }
 function mmss(sec) { sec=Math.max(0, Math.floor(sec)); const m=String(Math.floor(sec/60)).padStart(2,'0'); const s=String(sec%60).padStart(2,'0'); return `${m}:${s}`; }
+function historyKey(key, session = window.PracticeAuth?.session()) {
+  // The unsuffixed legacy lists have no owner. Leave them in storage.
+  return session ? key + ':' + encodeURIComponent(session.uid) : null;
+}
+function renderStorageStatus() {
+  const status = document.getElementById('storage-status');
+  const hasUnsavedHistory = [STORAGE_WRONG, STORAGE_ATTEMPTS].some(key => unsavedHistory.has(historyKey(key)));
+  status.textContent = hasUnsavedHistory
+    ? 'Trình duyệt không cho lưu kết quả. Bạn vẫn có thể luyện; dữ liệu chỉ giữ trong phiên này.'
+    : '';
+}
 function readList(key) {
-  if (storageUnavailable) return memoryStorage.get(key) || [];
+  key = historyKey(key);
+  if (!key) return [];
+  if (unsavedHistory.has(key)) return memoryStorage.get(key) || [];
   try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value : []; }
   catch { return memoryStorage.get(key) || []; }
 }
 function writeList(key, values) {
+  const session = window.PracticeAuth?.session();
+  key = historyKey(key, session);
+  if (!key) return false;
   memoryStorage.set(key, values);
-  try { localStorage.setItem(key, JSON.stringify(values)); }
-  catch { storageUnavailable = true; document.getElementById('storage-status').textContent = 'Trình duyệt không cho lưu kết quả. Bạn vẫn có thể luyện; dữ liệu chỉ giữ trong phiên này.'; }
+  try {
+    const text = JSON.stringify(values);
+    localStorage.setItem(key, text);
+    if (localStorage.getItem(key) !== text) throw new Error('Local result was not persisted');
+    unsavedHistory.delete(key);
+    return true;
+  } catch {
+    unsavedHistory.add(key);
+    return false;
+  } finally {
+    if (window.PracticeAuth?.session() === session) renderStorageStatus();
+  }
 }
 function getWrongIds() { return normalizeWrongIds(QUESTION_BANK, readList(STORAGE_WRONG)); }
 function setWrongIds(ids) { writeList(STORAGE_WRONG, normalizeWrongIds(QUESTION_BANK, ids)); }
 function addWrongIds(ids) { setWrongIds([...getWrongIds(), ...ids]); }
 function removeWrongIds(ids) { const drop=new Set(normalizeWrongIds(QUESTION_BANK, ids)); setWrongIds(getWrongIds().filter(id => !drop.has(id))); }
 function getAttempts() { return readList(STORAGE_ATTEMPTS).filter(value => value && typeof value === 'object' && Number.isFinite(value.score)); }
-function saveAttempt(record) { const attempts=getAttempts(); attempts.unshift(record); writeList(STORAGE_ATTEMPTS, attempts.slice(0,12)); }
+function saveAttempt(record) { const attempts=getAttempts(); attempts.unshift(record); return writeList(STORAGE_ATTEMPTS, attempts.slice(0,12)); }
 
 function switchTab(tabId) {
+  quizDraft?.save();
   stopTimer();
   currentSession = null; selectedAnswers = {}; revealed = {};
   document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
@@ -3265,9 +3311,9 @@ function renderChapterGrid() {
 }
 function renderExamGrid() {
   const el = document.getElementById('exam-grid'); if (!el) return;
-  const cards = [1,2,3].map(n => ({type:'source', title:`Đề luyện thi ${n}`, subtitle:`Bộ câu hỏi tổng hợp ${n}`, questions:deduplicateQuestions(QUESTION_BANK.filter(q=>q.sourceExam===n)), minutes:60, accent:'teal'}));
-  cards.push({type:'review', title:'Vận dụng: hành vi, ngân sách & bảo hiểm', subtitle:'12 câu liên kết kiến thức Chương 1–5', questions:QUESTION_BANK.filter(q=>q.sourceExam===4), minutes:20, accent:'teal'});
-  cards.push({type:'random', title:'Final Mix 50 câu', subtitle:'Random 50 câu từ toàn bộ ngân hàng', questions:shuffle(deduplicateQuestions(QUESTION_BANK)).slice(0,50), minutes:60, accent:'slate'});
+  const cards = [1,2,3].map(n => ({id:`exam-source-${n}`, type:'source', title:`Đề luyện thi ${n}`, subtitle:`Bộ câu hỏi tổng hợp ${n}`, questions:deduplicateQuestions(QUESTION_BANK.filter(q=>q.sourceExam===n)), minutes:60, accent:'teal'}));
+  cards.push({id:'exam-review', type:'review', title:'Vận dụng: hành vi, ngân sách & bảo hiểm', subtitle:'12 câu liên kết kiến thức Chương 1–5', questions:QUESTION_BANK.filter(q=>q.sourceExam===4), minutes:20, accent:'teal'});
+  cards.push({id:'exam-random', type:'random', title:'Final Mix 50 câu', subtitle:'Random 50 câu từ toàn bộ ngân hàng', questions:shuffle(deduplicateQuestions(QUESTION_BANK)).slice(0,50), minutes:60, accent:'slate'});
   el.innerHTML = cards.map((c, idx) => `<article class="mode-card bg-white rounded-2xl p-6 border border-stone-200 shadow-sm flex flex-col min-h-[240px]">
     <span class="pill px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider w-fit">Exam mode</span>
     <h3 class="font-black text-slate-900 text-xl mt-4 mb-2 leading-snug">${c.title}</h3>
@@ -3279,6 +3325,10 @@ function renderExamGrid() {
 }
 function renderMistakes() {
   const panel = document.getElementById('mistakes-panel'); if (!panel) return;
+  if (!window.PracticeAuth?.session()) {
+    panel.textContent = 'Đăng nhập để xem và ôn câu sai của tài khoản này.';
+    return;
+  }
   const ids = getWrongIds();
   const qs = QUESTION_BANK.filter(q => ids.includes(q.id));
   if (!qs.length) {
@@ -3287,10 +3337,28 @@ function renderMistakes() {
     panel.innerHTML = `<div class="bg-white border border-stone-200 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5"><div><h3 class="font-black text-xl text-slate-900">Có ${qs.length} câu cần ôn lại</h3><p class="text-stone-600 text-sm">Chế độ này hiện đáp án ngay để chữa lỗi nhanh.</p></div><div class="flex gap-3"><button onclick="startMistakes()" class="bg-rose-500 hover:bg-rose-600 text-white font-black px-5 py-3 rounded-xl">Ôn câu sai</button><button onclick="clearMistakes()" class="bg-stone-100 hover:bg-stone-200 text-stone-700 font-black px-5 py-3 rounded-xl">Xóa danh sách</button></div></div><div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">${qs.slice(0,12).map(q=>`<div class="bg-white border border-stone-200 rounded-xl p-4 shadow-sm"><span class="text-xs font-black text-teal-700">${q.chapter}</span><p class="text-sm font-bold text-slate-800 mt-2 line-clamp-3">${escapeHtml(q.question)}</p></div>`).join('')}</div>`;
   }
 }
-function clearMistakes(){ if(confirm('Xóa toàn bộ danh sách câu sai trên máy này?')) { setWrongIds([]); renderMistakes(); renderOverview(); } }
+function clearMistakes() {
+  const session = window.PracticeAuth?.session();
+  if (!session || !confirm('Xóa danh sách câu sai của tài khoản này trên máy?')
+      || window.PracticeAuth.session() !== session) return;
+  setWrongIds([]);
+  renderMistakes();
+  renderOverview();
+}
 
-function startChapter(chapter) { const qs = QUESTION_BANK.filter(q => q.chapter === chapter); startSession({title: chapter, questions: qs, mode:'study', showInstant:true, countdown:false, minutes:0, source:'chapter'}); }
-function startQuick20() { startSession({title:'Test nhanh 20 câu', questions: shuffle(deduplicateQuestions(QUESTION_BANK)).slice(0,20), mode:'study', showInstant:true, countdown:false, minutes:0, source:'quick'}); }
+function startChapter(chapter) {
+  const setId = 'chapter:' + chapter;
+  window.PracticeAuth?.open(setId, () => {
+    const questions = QUESTION_BANK.filter(q => q.chapter === chapter);
+    startSession({setId, title:chapter, questions, mode:'study', showInstant:true, countdown:false, minutes:0, source:'chapter'});
+  });
+}
+function startQuick20() {
+  window.PracticeAuth?.open('quick20', () => {
+    const questions = shuffle(deduplicateQuestions(QUESTION_BANK)).slice(0,20);
+    startSession({setId:'quick20', title:'Test nhanh 20 câu', questions, mode:'study', showInstant:true, countdown:false, minutes:0, source:'quick'});
+  });
+}
 function normalizeWrongIds(questionBank, wrongIds) {
   const canonical = new Map();
   const aliases = new Map();
@@ -3316,33 +3384,67 @@ function buildWeak20Questions(questionBank, wrongIds) {
   return shuffle([...selectedQuestions, ...fallbackQuestions]);
 }
 function startWeak20() {
-  const storedWrongIds = getWrongIds();
-  const validWrongIds = normalizeWrongIds(QUESTION_BANK, storedWrongIds);
-  if (JSON.stringify(storedWrongIds) !== JSON.stringify(validWrongIds)) setWrongIds(validWrongIds);
-  const qs = buildWeak20Questions(QUESTION_BANK, validWrongIds);
-  startSession({title:'20 câu ưu tiên câu sai', questions: qs, mode:'study', showInstant:true, countdown:false, minutes:0, source:'weak'});
+  window.PracticeAuth?.open('weak20', () => {
+    const storedWrongIds = getWrongIds();
+    const validWrongIds = normalizeWrongIds(QUESTION_BANK, storedWrongIds);
+    if (JSON.stringify(storedWrongIds) !== JSON.stringify(validWrongIds)) setWrongIds(validWrongIds);
+    const questions = buildWeak20Questions(QUESTION_BANK, validWrongIds);
+    startSession({setId:'weak20', title:'20 câu ưu tiên câu sai', questions, mode:'study', showInstant:true, countdown:false, minutes:0, source:'weak'});
+  });
 }
-function startMistakes() { const qs = QUESTION_BANK.filter(q => getWrongIds().includes(q.id)); if(qs.length) startSession({title:'Ôn lại câu sai', questions: qs, mode:'study', showInstant:true, countdown:false, minutes:0, source:'mistakes'}); }
-function startExam(index) { const c=window.__examCards[index]; startSession({title:c.title, questions:c.type==='random'?shuffle(deduplicateQuestions(QUESTION_BANK)).slice(0,50):c.questions, mode:'exam', showInstant:false, countdown:true, minutes:c.minutes, source:'exam'}); }
+function startMistakes() {
+  window.PracticeAuth?.open('mistakes', () => {
+    const ids = getWrongIds();
+    const questions = QUESTION_BANK.filter(q => ids.includes(q.id));
+    if (questions.length) {
+      startSession({setId:'mistakes', title:'Ôn lại câu sai', questions, mode:'study', showInstant:true, countdown:false, minutes:0, source:'mistakes'});
+    }
+  });
+}
+function startExam(index) {
+  const card = window.__examCards[index];
+  if (!card) return;
+  window.PracticeAuth?.open(card.id, () => {
+    const questions = card.type === 'random' ? shuffle(deduplicateQuestions(QUESTION_BANK)).slice(0,50) : card.questions;
+    startSession({setId:card.id, title:card.title, questions, mode:'exam', showInstant:false, countdown:true, minutes:card.minutes, source:'exam'});
+  });
+}
 
-function startSession(session) {
-  if (!session?.questions?.length) return;
+function recordLearningAttempt(kind, set, startedAt) {
+  const options = window.firebase?.apps?.[0]?.options;
+  const practiceSession = window.PracticeAuth?.session();
+  const uid = practiceSession?.uid;
+  if (!uid || !/^demo-/.test(options?.projectId || '') ||
+      !/^http:\/\/(?:127\.0\.0\.1|localhost):\d+(?:[/?]|$)/.test(options?.databaseURL || '')) return;
+  void import('/learning-tracker.js').then(tracker => {
+    if (window.PracticeAuth?.session() === practiceSession) tracker.trackLearningPractice(kind, set, startedAt, uid);
+  }).catch(() => {});
+}
+
+function startSession(session, restored = null) {
+  if (!window.PracticeAuth?.session() || !session?.questions?.length) return;
   session = {...session, questions:deduplicateQuestions(session.questions)};
   stopTimer();
   sessionSubmitted = false;
-  currentSession = session; selectedAnswers = {}; revealed = {};
+  currentSession = session;
+  selectedAnswers = restored ? restored.answers : {};
+  revealed = session.showInstant ? Object.fromEntries(Object.keys(selectedAnswers).map(id => [id, true])) : {};
+  startTime = restored ? restored.startedAt : Date.now();
+  deadline = session.countdown ? (restored ? restored.deadline : startTime + session.minutes * 60000) : 0;
   document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
   const panel=document.getElementById('practice-panel'); panel.classList.remove('hidden');
   document.getElementById('practice-badge').textContent = `${session.mode === 'exam' ? 'Luyện thi' : 'Luyện tập'} · ${session.questions.length} câu`;
   renderPractice();
-  startTime = Date.now();
   const timerPill=document.getElementById('timer-pill'); timerPill.classList.remove('hidden');
-  if (session.countdown) { remainingSeconds=session.minutes*60; deadline=startTime+remainingSeconds*1000; updateTimerDisplay(); timerInterval=setInterval(tickTimer,1000); }
-  else { timerPill.textContent = '⏱️ 00:00'; timerPill.classList.remove('bg-rose-600'); timerPill.classList.add('bg-slate-900'); timerInterval=setInterval(()=>{ const elapsed=Math.floor((Date.now()-startTime)/1000); timerPill.textContent = '⏱️ ' + mmss(elapsed); },1000); }
+  if (session.countdown) { remainingSeconds=Math.max(0,Math.ceil((deadline-Date.now())/1000)); updateTimerDisplay(); timerInterval=setInterval(tickTimer,1000); }
+  else { timerPill.textContent = '⏱️ ' + mmss((Date.now()-startTime)/1000); timerPill.classList.remove('bg-rose-600'); timerPill.classList.add('bg-slate-900'); timerInterval=setInterval(()=>{ const elapsed=Math.floor((Date.now()-startTime)/1000); timerPill.textContent = '⏱️ ' + mmss(elapsed); },1000); }
   panel.scrollIntoView({behavior:'smooth', block:'start'});
+  if (session.countdown && !restored?.completed) tickTimer();
+  quizDraft?.start();
+  if (!restored) recordLearningAttempt('start', session.setId, startTime);
 }
 function tickTimer() {
-  if (!currentSession?.countdown || sessionSubmitted) return;
+  if (!window.PracticeAuth?.session() || !currentSession?.countdown || sessionSubmitted) return;
   remainingSeconds = Math.max(0, Math.ceil((deadline-Date.now())/1000));
   updateTimerDisplay();
   if (remainingSeconds === 0) submitSession(true);
@@ -3377,7 +3479,7 @@ function questionHtml(q, idx, showReview) {
   const shouldShow = showReview || (currentSession.showInstant && revealed[q.id]);
   const isCorrect = selected === q.answer;
   return `<div id="q-${q.id}" class="question-card rounded-2xl border border-stone-200 bg-stone-50/60 p-5">
-    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4"><div class="flex gap-3"><span class="w-8 h-8 rounded-full bg-teal-600 text-white font-black flex items-center justify-center shrink-0">${idx+1}</span><div><div class="flex flex-wrap gap-2 mb-2"><span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-100">${escapeHtml(q.chapter.replace('Chapter ', 'Ch. '))}</span></div><h3 class="font-bold text-slate-900 leading-relaxed">${escapeHtml(q.question)}</h3></div></div>${shouldShow ? `<span class="text-xs font-black px-3 py-1 rounded-full ${isCorrect?'bg-green-100 text-green-700 border border-green-200':'bg-rose-100 text-rose-700 border border-rose-200'}">${selected === undefined ? 'Chưa trả lời' : isCorrect?'Đúng':'Sai'}</span>`:''}</div>
+    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4"><div class="flex gap-3"><span class="quiz-question-number w-8 h-8 rounded-full flex items-center justify-center shrink-0">${idx+1}</span><div><div class="flex flex-wrap gap-2 mb-2"><span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-100">${escapeHtml(q.chapter.replace('Chapter ', 'Ch. '))}</span></div><h3 class="font-bold text-slate-900 leading-relaxed">${escapeHtml(q.question)}</h3></div></div>${shouldShow ? `<span class="text-xs font-black px-3 py-1 rounded-full ${isCorrect?'bg-green-100 text-green-700 border border-green-200':'bg-rose-100 text-rose-700 border border-rose-200'}">${selected === undefined ? 'Chưa trả lời' : isCorrect?'Đúng':'Sai'}</span>`:''}</div>
     <div class="grid md:grid-cols-2 gap-3">${q.options.map((opt,oi)=>answerHtml(q,oi,opt,shouldShow)).join('')}</div>
     ${shouldShow ? explanationHtml(q, isCorrect) : ''}
   </div>`;
@@ -3398,7 +3500,9 @@ function explanationHtml(q, isCorrect) {
   </div>`;
 }
 function selectAnswer(qid, idx) {
+  if (!window.PracticeAuth?.session() || !quizDraft?.canEdit()) return;
   if (!currentSession || sessionSubmitted) return;
+  if (currentSession.countdown && Date.now() >= deadline) { tickTimer(); return; }
   const q=currentSession.questions.find(x=>x.id===qid);
   if (!q || !Number.isInteger(idx) || idx < 0 || idx >= q.options.length) return;
   if (currentSession.showInstant && revealed[qid]) return;
@@ -3416,6 +3520,7 @@ function selectAnswer(qid, idx) {
     card.querySelectorAll('.answer-btn').forEach((button, i) => { button.classList.toggle('answer-selected', i === idx); button.setAttribute('aria-pressed', String(i === idx)); });
   }
   updateProgress();
+  quizDraft?.save();
 }
 function updateProgress() {
   const answered=Object.keys(selectedAnswers).length;
@@ -3424,31 +3529,56 @@ function updateProgress() {
   const p=document.getElementById('progress-inner'); if(p) p.style.width=pct+'%';
   document.querySelectorAll('[data-answered-count], #answered-num').forEach(el => el.textContent = answered);
 }
-function restartCurrentSession() { if(!currentSession) return; const old={...currentSession, questions:[...currentSession.questions]}; selectedAnswers={}; revealed={}; startSession(old); }
+function restartCurrentSession() {
+  if (!window.PracticeAuth?.session() || !quizDraft || !currentSession) return;
+  const hasProgress = Object.keys(selectedAnswers).length > 0 || sessionSubmitted || Date.now() > startTime;
+  if (hasProgress && !confirm('Làm lại sẽ xóa các lựa chọn và đặt lại thời gian của bài hiện tại. Bạn có muốn tiếp tục?')) return;
+  const action = () => {
+    const old = {...currentSession, questions:[...currentSession.questions]};
+    startSession(old);
+  };
+  return quizDraft.restart(action);
+}
 function finishStudySession(){
+  if (!window.PracticeAuth?.session() || !quizDraft?.canSubmit()) return;
   if(!currentSession || sessionSubmitted) return;
-  sessionSubmitted = true; stopTimer();
-  const total=currentSession.questions.length;
-  const answered=Object.keys(selectedAnswers).length;
-  const score=currentSession.questions.reduce((sum,q)=> sum + (selectedAnswers[q.id]===q.answer ? 1 : 0),0);
-  renderPractice(true); showResultBox(score,total,answered,false);
+  const action = (submission) => {
+    sessionSubmitted = true;
+    stopTimer();
+    const total=currentSession.questions.length;
+    const answered=Object.keys(selectedAnswers).length;
+    const score=currentSession.questions.reduce((sum,q)=> sum + (selectedAnswers[q.id]===q.answer ? 1 : 0),0);
+    submission?.graded({score, total});
+    if (submission && !submission.replay) recordLearningAttempt('finish', currentSession.setId, startTime);
+    renderPractice(true); showResultBox(score,total,answered,false);
+  };
+  return quizDraft.submit(action);
 }
 function submitSession(auto){
+  if (!window.PracticeAuth?.session() || !quizDraft?.canSubmit()) return;
   if(!currentSession || sessionSubmitted) return;
   if(!auto && currentSession.mode==='exam' && Object.keys(selectedAnswers).length < currentSession.questions.length){
-    if(!confirm(`Bạn đã làm ${Object.keys(selectedAnswers).length}/${currentSession.questions.length} câu. Nộp bài với các câu còn trống?`)) return;
+    if(!confirm(`Bạn còn ${currentSession.questions.length - Object.keys(selectedAnswers).length} câu chưa trả lời. Chọn OK để vẫn nộp bài, hoặc Hủy để quay lại làm tiếp.`)) return;
   }
-  sessionSubmitted = true;
-  stopTimer();
-  const total=currentSession.questions.length;
-  const score=currentSession.questions.reduce((sum,q)=> sum + (selectedAnswers[q.id]===q.answer ? 1 : 0),0);
-  const wrong=currentSession.questions.filter(q => selectedAnswers[q.id] !== q.answer).map(q=>q.id);
-  const correct=currentSession.questions.filter(q => selectedAnswers[q.id] === q.answer).map(q=>q.id);
-  addWrongIds(wrong); removeWrongIds(correct);
-  renderPractice(true);
-  showResultBox(score,total,Object.keys(selectedAnswers).length,auto);
-  saveAttempt({title:currentSession.title, score, total, percent:Math.round(score/total*100), at:new Date().toISOString(), seconds:Math.floor((Date.now()-startTime)/1000)});
-  renderOverview();
+  const action = (submission) => {
+    sessionSubmitted = true;
+    stopTimer();
+    const total=currentSession.questions.length;
+    const score=currentSession.questions.reduce((sum,q)=> sum + (selectedAnswers[q.id]===q.answer ? 1 : 0),0);
+    submission?.graded({score, total});
+    if (submission && !submission.replay) recordLearningAttempt('finish', currentSession.setId, startTime);
+    const wrong=currentSession.questions.filter(q => selectedAnswers[q.id] !== q.answer).map(q=>q.id);
+    const correct=currentSession.questions.filter(q => selectedAnswers[q.id] === q.answer).map(q=>q.id);
+    if (!submission?.replay && submission?.canPersist !== false) { addWrongIds(wrong); removeWrongIds(correct); }
+    renderPractice(true);
+    showResultBox(score,total,Object.keys(selectedAnswers).length,auto);
+    if (!submission?.replay) {
+      const saved = submission?.canPersist === false ? false : saveAttempt({title:currentSession.title, score, total, percent:Math.round(score/total*100), at:new Date().toISOString(), seconds:Math.floor((Date.now()-startTime)/1000)});
+      submission?.localResult(saved);
+    }
+    renderOverview();
+  };
+  return quizDraft.submit(action);
 }
 function showResultBox(score,total,answered,auto){
   const percent=Math.round(score/total*100);
@@ -3465,8 +3595,89 @@ function scrollToFirstWrong(){
   if(q){ document.getElementById('q-'+q.id)?.scrollIntoView({behavior:'smooth', block:'start'}); }
 }
 
+// Rebuild from the current bank; a draft stores only IDs, choices and timestamps.
+function financeSessionForDraft(data) {
+  if (typeof data.setId !== 'string' || !Array.isArray(data.questionIds) || !data.questionIds.length
+      || data.questionIds.some(id => typeof id !== 'string')
+      || new Set(data.questionIds).size !== data.questionIds.length) return null;
+  const unique = deduplicateQuestions(QUESTION_BANK);
+  let session, allowed, exact = false, count;
+  const chapter = [...new Set(QUESTION_BANK.map(q => q.chapter))].find(name => 'chapter:' + name === data.setId);
+  const card = window.__examCards.find(item => item.id === data.setId);
+  if (chapter) {
+    allowed = deduplicateQuestions(QUESTION_BANK.filter(q => q.chapter === chapter));
+    session = {setId:data.setId, title:chapter, mode:'study', showInstant:true, countdown:false, minutes:0, source:'chapter'};
+    exact = true;
+  } else if (card) {
+    allowed = card.type === 'random' ? unique : deduplicateQuestions(card.questions);
+    session = {setId:card.id, title:card.title, mode:'exam', showInstant:false, countdown:true, minutes:card.minutes, source:'exam'};
+    exact = card.type !== 'random';
+    count = Math.min(50, unique.length);
+  } else {
+    const modes = {
+      quick20: ['Test nhanh 20 câu', 'quick'],
+      weak20: ['20 câu ưu tiên câu sai', 'weak'],
+      mistakes: ['Ôn lại câu sai', 'mistakes']
+    };
+    if (!Object.hasOwn(modes, data.setId)) return null;
+    allowed = unique;
+    const [title, source] = modes[data.setId];
+    session = {setId:data.setId, title, source, mode:'study', showInstant:true, countdown:false, minutes:0};
+    count = data.setId === 'mistakes' ? data.questionIds.length : Math.min(20, unique.length);
+  }
+  const byId = new Map(allowed.map(q => [q.id, q]));
+  if (data.questionIds.some(id => !byId.has(id))) return null;
+  if (exact ? JSON.stringify(data.questionIds) !== JSON.stringify(allowed.map(q => q.id)) : data.questionIds.length !== count) return null;
+  session.questions = data.questionIds.map(id => byId.get(id));
+  return session;
+}
+
+function initQuizDraft() {
+  const bankVersion = QuizDraft.version(QUESTION_BANK);
+  quizDraft = QuizDraft.create({
+    requireUid: true,
+    auth: window.PracticeAuth,
+    subject: 'TCCN',
+    capture() {
+      if (!currentSession || sessionSubmitted) return null;
+      return {setId:currentSession.setId, version:bankVersion,
+        questionIds:currentSession.questions.map(q => q.id), answers:selectedAnswers,
+        startedAt:startTime, deadline, tab:lastTab};
+    },
+    restore(data, completion) {
+      if (!window.PracticeAuth?.session()) return;
+      if (data.version !== bankVersion || !QuizDraft.validStart(data.startedAt)
+          || !['overview', 'chapter', 'quick', 'exam', 'mistakes'].includes(data.tab)) return false;
+      const session = financeSessionForDraft(data);
+      if (!session || data.deadline !== (session.countdown ? data.startedAt + session.minutes * 60000 : 0)) return false;
+      const answers = QuizDraft.answersFor(session.questions, data.answers);
+      if (!answers) return false;
+      switchTab(data.tab);
+      startSession(session, {answers, startedAt:data.startedAt, deadline:data.deadline, completed:!!completion});
+      if (completion) {
+        if (session.mode === 'exam') void submitSession(true); else void finishStudySession();
+      }
+      return true;
+    },
+    resetView() {
+      switchTab('overview');
+      sessionSubmitted = false;
+      startTime = 0;
+      deadline = 0;
+      document.getElementById('practice-content').replaceChildren();
+    }
+  });
+  window.PracticeAuth?.connect(quizDraft, () => currentSession?.setId);
+  window.PracticeAuth?.subscribe(() => {
+    renderOverview();
+    renderMistakes();
+    renderStorageStatus();
+  });
+}
+
 function init(){
   renderOverview(); renderChapterGrid(); renderExamGrid(); renderMistakes();
+  initQuizDraft();
 }
 document.addEventListener('DOMContentLoaded', init);
 </script>

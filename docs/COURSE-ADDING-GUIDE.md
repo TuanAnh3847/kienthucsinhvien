@@ -1,0 +1,15 @@
+# Thêm môn học vào EDU CONNECT
+
+1. **Lý thuyết.** Chọn mã môn duy nhất, viết hoa ASCII và ổn định. Tạo trang HTML từ môn gần nhất với cấu trúc dự kiến. Giữ trang ở thư mục gốc nếu dùng mẫu hiện tại. Nếu tổ chức theo thư mục, dùng đường dẫn tuyệt đối từ gốc cho script, CSS, ảnh và icon dùng chung. Kiểm tra trực tiếp URL sạch và reload trang.
+2. **Chapter.** Dùng id ổn định như `ch1`, `ch2` cho tab, panel và deep link. Tiêu đề hiển thị đặt trong trang môn. Đăng ký tiêu đề tương ứng trong `contentTitles` của A3. Giữ khóa đã phát hành để đọc dữ liệu lịch sử.
+3. **Thực hành.** Nếu có, tạo trang theo mẫu một môn có P1, thường là `<CODE>-LuyenDe.html`. Dùng ID đề ổn định, namespace draft và history riêng theo môn. Gắn revision từ nội dung để tránh khôi phục bản nháp vào bộ câu hỏi đã đổi.
+4. **Catalog và route.** Thêm một mục vào `course-catalog.js` với mã, tên, và đường dẫn/rank thực hành nếu có. Thêm rewrite lý thuyết vào `firebase.json`, card `data-course-code` trên trang chủ và mục điều hướng dùng chung nếu mẫu yêu cầu. Môn hiện tại dùng clean URLs cho trang thực hành. Giữ thứ tự thực hành là hoán vị từ 1 tới số môn thực hành.
+5. **A2.** Chạy `node docs/sync-course-rules.mjs --write`, kiểm tra diff và chạy lại chế độ kiểm tra không truyền cờ. Rules sinh danh sách mã, miền rank, quy tắc xung đột rank và danh sách môn có thực hành. Khi mở rộng thực tế, cần chuyển cấu hình A2 hiện có sang đủ mã và rank hợp lệ trong một write theo revision. Client cũ có thể dùng fallback trong giai đoạn chuyển tiếp, nên kiểm đồng thời cấu hình cũ, cấu hình mới và thứ tự phát hành.
+6. **A3.** Tích hợp `edu-study.js` / `edu-header.js` như trang lý thuyết đã hỗ trợ, dùng route đã đăng ký. Trang thực hành gọi `trackLearningPractice` tại đúng điểm bắt đầu và hoàn thành như mẫu. Thêm nhãn chương local, không cần DB read. Rules A3 được đồng bộ cùng A2. Giữ UID, slot, loại event, session ID và content key theo mẫu.
+7. **Auth và Quiz Draft.** Thứ tự script trang luyện là PracticeAuth, Firebase compat, QuizDraft rồi auth.js trước khi khởi tạo adapter. Gọi `PracticeAuth.connect`, dùng guard khi mở đề, chỉnh sửa và nộp. Kiểm thay tài khoản, two-tab Web Lock, reload và login lại cùng UID. Nếu có lưu Firestore, kiểm schema và Rules riêng trước khi mở quyền.
+8. **Kiểm local.** Dùng fixture Auth/RTDB demo. Kiểm Home CTA, direct routes, tài khoản khách và thành viên, filter A2/A3, tên chương, và màn hình 320/390/768/1440. Kiểm asset HTTP và duplicate script khi mở trực tiếp lẫn sau điều hướng.
+9. **Firebase impact.** Xác minh lượt đọc course settings, event theo kiểu và slot/ngày, giới hạn hai activity query ở Admin và điều kiện bật analytics. Môn mới tăng dữ liệu theo số người học và event, còn cấu hình và nhãn được tải qua luồng hiện có.
+10. **Trước release.** Chạy kiểm tra đồng bộ Rules, fixture mở rộng, emulator Rules và regression browser. Xác minh map route, fallback client cũ, bản cập nhật A2, cache và quyền. Không phát hành course ID tạm từ fixture.
+
+`node --test tests/release-structure.cjs` kiểm mô phỏng môn `DEMOQA` trong bộ nhớ. Môn này không được thêm vào catalog thực.
+

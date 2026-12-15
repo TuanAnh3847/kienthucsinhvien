@@ -1,24 +1,314 @@
 {
   "rules": {
-    "users": {
-      ".read": "auth.token.email === 'tuannguyen3847@gmail.com'",
-      ".write": "auth.token.email === 'tuannguyen3847@gmail.com'",
-
+    "learningActivity": {
+      ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.token.email_verified === true && auth.token.email === 'tuannguyen3847@gmail.com' && query.orderByKey && query.startAt != null && query.endAt != null)",
+      "$day": {
+        ".write": "auth != null && auth.uid === 'edu-retention-v1' && auth.token.firebase.sign_in_provider === 'password' && root.child('retentionEnabled').val() === true && !newData.exists() && $day.matches(/^[1-9][0-9]{7}00000$/) && $day <= ((now - (now + 25200000) % 86400000 - 90 * 86400000) + '')",
+        "$uid": {
+          ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.token.email_verified === true && auth.token.email === 'tuannguyen3847@gmail.com')",
+          "$kind": {
+            "$slot": {
+              ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.uid === $uid)",
+              ".write": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('settings/learningTracking/enabled').val() === true && $kind.matches(/^(page|chapter|start|finish|time)$/) && $slot.matches(/^([0-9]|1[0-5])$/))",
+              ".validate": "newData.hasChildren(['course', 'mode', 'kind', 'content', 'sessionId', 'eventId', 'at', 'recordedAt', 'seconds']) && newData.getPriority() === null",
+              "course": {
+                ".validate": "(newData.isString() && newData.val().matches(/^(KTQT|KTTC|NMLH|NLKT|VHDDTKD|KTCTMLN|LTMQT|TCCN|NLTTTC|PTBV|STKN|TLUD)$/)) && newData.getPriority() === null"
+              },
+              "mode": {
+                ".validate": "(newData.val() === 'theory' || (newData.val() === 'practice' && newData.parent().child('course').val().matches(/^(KTQT|NMLH|NLKT|LTMQT|TCCN|NLTTTC)$/))) && newData.getPriority() === null"
+              },
+              "kind": {
+                ".validate": "(newData.val() === $kind && (($kind !== 'start' && $kind !== 'finish') || newData.parent().child('mode').val() === 'practice')) && newData.getPriority() === null"
+              },
+              "content": {
+                ".validate": "(newData.isString() && newData.val().matches(/^[a-zA-Z0-9_.:-]{1,72}$/)) && newData.getPriority() === null"
+              },
+              "sessionId": {
+                ".validate": "(newData.isString() && newData.val().matches(/^[a-zA-Z0-9_.:-]{1,72}$/)) && newData.getPriority() === null"
+              },
+              "eventId": {
+                ".validate": "(newData.isString() && newData.val().matches(/^[a-zA-Z0-9_.:-]{1,72}$/)) && newData.getPriority() === null"
+              },
+              "at": {
+                ".validate": "(newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= now - 86400000 && newData.val() <= now + 30000 && $day === ((newData.val() - (newData.val() + 25200000) % 86400000) + '')) && newData.getPriority() === null"
+              },
+              "recordedAt": {
+                ".validate": "(newData.isNumber() && newData.val() === now) && newData.getPriority() === null"
+              },
+              "seconds": {
+                ".validate": "(newData.isNumber() && newData.val() % 1 === 0 && ($kind === 'time' ? (newData.val() > 0 && newData.val() <= 330) : newData.val() === 0)) && newData.getPriority() === null"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "dailyAccountsConfig": {
+      ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null)"
+    },
+    "dailyAccounts": {
+      ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.token.email_verified === true && auth.token.email === 'tuannguyen3847@gmail.com' && query.orderByKey && query.startAt != null && query.endAt != null)",
+      "$day": {
+        ".write": "auth != null && auth.uid === 'edu-retention-v1' && auth.token.firebase.sign_in_provider === 'password' && root.child('retentionEnabled').val() === true && !newData.exists() && $day.matches(/^[1-9][0-9]{7}00000$/) && $day <= ((now - (now + 25200000) % 86400000 - 90 * 86400000) + '')",
+        "$uid": {
+          "login": {
+            ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.uid === $uid)",
+            ".write": "(auth == null || auth.uid !== 'edu-retention-v1') && ((auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('dailyAccountsConfig/enabled').val() === true && root.child('dailyAccountsConfig/startDay').isNumber()) && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.auth_time % 1 === 0 && auth.token.auth_time * 1000 <= now && auth.token.auth_time * 1000 >= now - 300000 && $day === (((auth.token.auth_time * 1000) - ((auth.token.auth_time * 1000) + 25200000) % 86400000) + '') && root.child('dailyAccountsConfig/startDay').val() <= (auth.token.auth_time * 1000) - ((auth.token.auth_time * 1000) + 25200000) % 86400000)",
+            ".validate": "newData.hasChildren(['authTime', 'recordedAt']) && newData.getPriority() === null",
+            "authTime": {
+              ".validate": "newData.isNumber() && newData.val() === auth.token.auth_time && newData.getPriority() === null"
+            },
+            "recordedAt": {
+              ".validate": "newData.isNumber() && newData.val() === now && newData.getPriority() === null"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "active": {
+            ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.uid === $uid)",
+            ".write": "(auth == null || auth.uid !== 'edu-retention-v1') && ((auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('dailyAccountsConfig/enabled').val() === true && root.child('dailyAccountsConfig/startDay').isNumber()) && $day === (((now) - ((now) + 25200000) % 86400000) + '') && root.child('dailyAccountsConfig/startDay').val() <= (now) - ((now) + 25200000) % 86400000)",
+            ".validate": "newData.hasChildren(['recordedAt']) && newData.getPriority() === null",
+            "recordedAt": {
+              ".validate": "newData.isNumber() && newData.val() === now && newData.getPriority() === null"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "roles": {
+      ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.token.email_verified === true && auth.token.email === 'tuannguyen3847@gmail.com')",
       "$uid": {
-        ".write": "$uid === auth.uid",
-        ".read": "$uid === auth.uid"
+        ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.uid === $uid)",
+        ".write": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.token.email_verified === true && auth.token.email === 'tuannguyen3847@gmail.com' && auth.uid !== $uid)",
+        ".validate": "newData.child('role').val() === 'editor' && newData.child('email').isString() && newData.child('email').val().length > 0 && newData.child('email').val() !== 'tuannguyen3847@gmail.com' && newData.child('email').val() === root.child('users').child($uid).child('email').val()",
+        "role": {},
+        "email": {},
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+
+    "users": {
+      ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.token.email_verified === true && auth.token.email === 'tuannguyen3847@gmail.com')",
+      "$uid": {
+        ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.uid === $uid)",
+        ".write": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && (auth.uid === $uid || (auth.token.email_verified === true && auth.token.email === 'tuannguyen3847@gmail.com')))",
+        ".validate": "newData.hasChildren()",
+        "name": {
+          ".validate": "newData.isString()"
+        },
+        "email": {
+          ".validate": "newData.isString() && (newData.val() === auth.token.email || (auth.token.email_verified === true && auth.token.email === 'tuannguyen3847@gmail.com'))"
+        },
+        "device_type": {
+          ".validate": "newData.isString()"
+        },
+        "last_login_time": {
+          ".validate": "newData.isString() || (newData.isNumber() && newData.val() >= 0)"
+        },
+        "status": {
+          ".validate": "newData.val() === 'online' || newData.val() === 'offline'"
+        },
+        "login_history": {
+          ".validate": "newData.hasChildren()",
+          "$entry": {
+            ".validate": "newData.isString() || (newData.isNumber() && newData.val() >= 0)"
+          }
+        },
+        "$other": {
+          ".validate": "!$other.matches(/^(role|roles|admin|owner|editor|isAdmin|isOwner|isEditor|adminRole|admin_role|permissions|claims|customClaims)$/i)"
+        }
       }
     },
 
     "online_users": {
-      ".read": "auth != null",
-      ".write": "auth != null"
+      ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null)",
+      "$uid": {
+        ".write": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.uid === $uid)"
+      }
+    },
+
+    "feedback_meta": {
+      ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.token.email_verified === true && (auth.token.email === 'tuannguyen3847@gmail.com' || (root.child('roles').child(auth.uid).child('role').val() === 'editor' && root.child('roles').child(auth.uid).child('email').isString() && root.child('roles').child(auth.uid).child('email').val() === auth.token.email)))",
+      ".indexOn": ["updatedAt", "status"],
+      "$uid": {
+        ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.token.email_verified === true && auth.uid === $uid)",
+        ".write": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.token.email_verified === true && newData.exists() && (auth.uid === $uid || auth.token.email === 'tuannguyen3847@gmail.com' || (root.child('roles').child(auth.uid).child('role').val() === 'editor' && root.child('roles').child(auth.uid).child('email').isString() && root.child('roles').child(auth.uid).child('email').val() === auth.token.email)))",
+        ".validate": "newData.hasChildren(['uid', 'studentEmail', 'studentName', 'status', 'updatedAt', 'lastMessage', 'unreadAdmin', 'unreadStudent'])",
+        "uid": {
+          ".validate": "newData.isString() && newData.val() === $uid"
+        },
+        "studentEmail": {
+          ".validate": "newData.isString() && (newData.val() === auth.token.email || (data.exists() && newData.val() === data.val()))"
+        },
+        "studentName": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+        },
+        "status": {
+          ".validate": "newData.isString() && (newData.val() === 'pending' || newData.val() === 'replied' || newData.val() === 'closed') && ((auth.token.email === 'tuannguyen3847@gmail.com' || (root.child('roles').child(auth.uid).child('role').val() === 'editor' && root.child('roles').child(auth.uid).child('email').isString() && root.child('roles').child(auth.uid).child('email').val() === auth.token.email)) || (!data.exists() && newData.val() === 'pending') || (data.exists() && newData.val() === data.val()))"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber() && (newData.val() === now || (data.exists() && newData.val() === data.val()))"
+        },
+        "lastMessage": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500 && newData.val().matches(/[^ ]/)"
+        },
+        "unreadAdmin": {
+          ".validate": "newData.isBoolean() && ((auth.token.email === 'tuannguyen3847@gmail.com' || (root.child('roles').child(auth.uid).child('role').val() === 'editor' && root.child('roles').child(auth.uid).child('email').isString() && root.child('roles').child(auth.uid).child('email').val() === auth.token.email)) || newData.val() === true)"
+        },
+        "unreadStudent": {
+          ".validate": "newData.isBoolean() && ((auth.token.email === 'tuannguyen3847@gmail.com' || (root.child('roles').child(auth.uid).child('role').val() === 'editor' && root.child('roles').child(auth.uid).child('email').isString() && root.child('roles').child(auth.uid).child('email').val() === auth.token.email)) || newData.val() === false || (data.exists() && newData.val() === data.val()))"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+
+    "feedback_messages": {
+      "$uid": {
+        ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.token.email_verified === true && (auth.uid === $uid || auth.token.email === 'tuannguyen3847@gmail.com' || (root.child('roles').child(auth.uid).child('role').val() === 'editor' && root.child('roles').child(auth.uid).child('email').isString() && root.child('roles').child(auth.uid).child('email').val() === auth.token.email)))",
+        "$msgId": {
+          ".write": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.token.email_verified === true && !data.exists() && newData.exists() && (auth.uid === $uid || auth.token.email === 'tuannguyen3847@gmail.com' || (root.child('roles').child(auth.uid).child('role').val() === 'editor' && root.child('roles').child(auth.uid).child('email').isString() && root.child('roles').child(auth.uid).child('email').val() === auth.token.email)))",
+          ".validate": "newData.hasChildren(['senderUid', 'senderRole', 'senderName', 'text', 'timestamp'])",
+          "senderUid": {
+            ".validate": "newData.isString() && newData.val() === auth.uid"
+          },
+          "senderRole": {
+            ".validate": "newData.isString() && ((auth.token.email === 'tuannguyen3847@gmail.com' || (root.child('roles').child(auth.uid).child('role').val() === 'editor' && root.child('roles').child(auth.uid).child('email').isString() && root.child('roles').child(auth.uid).child('email').val() === auth.token.email)) ? (newData.val() === 'admin') : (newData.val() === 'student'))"
+          },
+          "senderName": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500 && newData.val().matches(/[^ ]/)"
+          },
+          "timestamp": {
+            ".validate": "newData.isNumber() && newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     },
 
     "settings": {
+      "sessionTimeout": {
+        ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null)",
+        ".write": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.token.email_verified === true && auth.token.email === 'tuannguyen3847@gmail.com' && newData.exists())",
+        ".validate": "newData.hasChildren(['idleMinutes', 'maxMinutes', 'warningMinutes']) && newData.getPriority() === null",
+        "idleMinutes": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 525600 && newData.getPriority() === null"
+        },
+        "maxMinutes": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 525600 && newData.getPriority() === null"
+        },
+        "warningMinutes": {
+          ".validate": "(newData.val() === 0 || newData.val() === 1 || newData.val() === 3 || newData.val() === 5 || newData.val() === 10 || newData.val() === 15) && newData.getPriority() === null"
+        },
+        "$other": { ".validate": false }
+      },
+      "learningTracking": {
+        ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null)"
+      },
+      "courses": {
+        ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (true)",
+        ".write": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.token.email_verified === true && auth.token.email === 'tuannguyen3847@gmail.com' && newData.exists() && newData.child('updatedAt').val() === now && ((!data.exists() && newData.child('revision').val() === 1) || (data.child('revision').isNumber() && newData.child('revision').val() === data.child('revision').val() + 1)))",
+        ".validate": "newData.hasChildren(['revision', 'updatedAt', 'entries']) && newData.getPriority() === null",
+        "revision": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9007199254740991 && newData.val() % 1 === 0 && newData.getPriority() === null"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber() && newData.getPriority() === null"
+        },
+        "entries": {
+          ".validate": "newData.hasChildren(['KTQT', 'KTTC', 'NMLH', 'NLKT', 'VHDDTKD', 'KTCTMLN', 'LTMQT', 'TCCN', 'NLTTTC', 'PTBV', 'STKN', 'TLUD']) && newData.getPriority() === null",
+          "$code": {
+            ".validate": "$code.matches(/^(KTQT|KTTC|NMLH|NLKT|VHDDTKD|KTCTMLN|LTMQT|TCCN|NLTTTC|PTBV|STKN|TLUD)$/) && newData.hasChildren(['theoryVisible', 'practiceVisible', 'theoryRank', 'practiceRank']) && newData.getPriority() === null",
+            "theoryVisible": {
+              ".validate": "newData.isBoolean() && newData.getPriority() === null"
+            },
+            "practiceVisible": {
+              ".validate": "newData.isBoolean() && (newData.val() === false || $code.matches(/^(KTQT|NMLH|NLKT|LTMQT|TCCN|NLTTTC)$/)) && newData.getPriority() === null"
+            },
+            "theoryRank": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 12 && newData.getPriority() === null && ($code === 'KTQT' || newData.val() !== newData.parent().parent().child('KTQT/theoryRank').val()) && ($code === 'KTTC' || newData.val() !== newData.parent().parent().child('KTTC/theoryRank').val()) && ($code === 'NMLH' || newData.val() !== newData.parent().parent().child('NMLH/theoryRank').val()) && ($code === 'NLKT' || newData.val() !== newData.parent().parent().child('NLKT/theoryRank').val()) && ($code === 'VHDDTKD' || newData.val() !== newData.parent().parent().child('VHDDTKD/theoryRank').val()) && ($code === 'KTCTMLN' || newData.val() !== newData.parent().parent().child('KTCTMLN/theoryRank').val()) && ($code === 'LTMQT' || newData.val() !== newData.parent().parent().child('LTMQT/theoryRank').val()) && ($code === 'TCCN' || newData.val() !== newData.parent().parent().child('TCCN/theoryRank').val()) && ($code === 'NLTTTC' || newData.val() !== newData.parent().parent().child('NLTTTC/theoryRank').val()) && ($code === 'PTBV' || newData.val() !== newData.parent().parent().child('PTBV/theoryRank').val()) && ($code === 'STKN' || newData.val() !== newData.parent().parent().child('STKN/theoryRank').val()) && ($code === 'TLUD' || newData.val() !== newData.parent().parent().child('TLUD/theoryRank').val())"
+            },
+            "practiceRank": {
+              ".validate": "newData.isNumber() && newData.getPriority() === null && ($code.matches(/^(KTQT|NMLH|NLKT|LTMQT|TCCN|NLTTTC)$/) ? (newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 6 && ($code === 'KTQT' || newData.val() !== newData.parent().parent().child('KTQT/practiceRank').val()) && ($code === 'NMLH' || newData.val() !== newData.parent().parent().child('NMLH/practiceRank').val()) && ($code === 'NLKT' || newData.val() !== newData.parent().parent().child('NLKT/practiceRank').val()) && ($code === 'LTMQT' || newData.val() !== newData.parent().parent().child('LTMQT/practiceRank').val()) && ($code === 'TCCN' || newData.val() !== newData.parent().parent().child('TCCN/practiceRank').val()) && ($code === 'NLTTTC' || newData.val() !== newData.parent().parent().child('NLTTTC/practiceRank').val())) : newData.val() === 0)"
+            },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      },
+      "announcement": {
+        ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (true)",
+        ".write": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.token.email_verified === true && newData.exists() && (auth.token.email === 'tuannguyen3847@gmail.com' || (root.child('roles').child(auth.uid).child('role').val() === 'editor' && root.child('roles').child(auth.uid).child('email').isString() && root.child('roles').child(auth.uid).child('email').val() === auth.token.email)))",
+        ".validate": "newData.hasChildren(['enabled', 'title', 'message', 'updatedAt']) && newData.child('updatedAt').val() === now && (newData.child('enabled').val() === false || (newData.child('title').isString() && newData.child('title').val().matches(/[^ ]/) && newData.child('message').isString() && newData.child('message').val().matches(/[^ ]/)))",
+        "enabled": {
+          ".validate": "newData.isBoolean()"
+        },
+        "title": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "message": {
+          ".validate": "newData.isString() && newData.val().length <= 2000"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
       "online_counter": {
-        ".read": true,
-        ".write": "auth != null && auth.token.email === 'tuannguyen3847@gmail.com'"
+        ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (true)",
+        ".write": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.token.email_verified === true && auth.token.email === 'tuannguyen3847@gmail.com')"
+      },
+      "popup": {
+        ".read": "(auth == null || auth.uid !== 'edu-retention-v1') && (true)",
+        ".write": "(auth == null || auth.uid !== 'edu-retention-v1') && (auth != null && auth.token.email_verified === true && auth.token.email === 'tuannguyen3847@gmail.com' && newData.exists())",
+        ".validate": "newData.hasChildren(['enabled', 'id', 'title', 'message', 'ctaText', 'ctaLink', 'updatedAt']) && newData.child('updatedAt').val() === now && (newData.child('enabled').val() === false || (newData.child('title').isString() && newData.child('title').val().matches(/[^ ]/) && newData.child('message').isString() && newData.child('message').val().matches(/[^ ]/)))",
+        "enabled": {
+          ".validate": "newData.isBoolean()"
+        },
+        "id": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 50"
+        },
+        "title": {
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "message": {
+          ".validate": "newData.isString() && newData.val().length <= 2000"
+        },
+        "ctaText": {
+          ".validate": "newData.isString() && newData.val().length <= 50"
+        },
+        "ctaLink": {
+          ".validate": "newData.isString() && newData.val().length <= 200 && (newData.val() === '' || newData.val() === '/' || newData.val().matches(/^\\/[a-zA-Z0-9_\\-\\.~#?&=%]+(\\/[a-zA-Z0-9_\\-\\.~#?&=%]*)*$/))"
+        },
+        "frequency": {
+          ".validate": "newData.val() === 'once' || newData.val() === 'session' || newData.val() === 'daily' || newData.val() === 'always'"
+        },
+        "expiresAt": {
+          ".validate": "newData.isNumber() && newData.val() > 0"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     }
   }
